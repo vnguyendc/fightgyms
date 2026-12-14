@@ -47,17 +47,18 @@ const BOILERPLATE = [/^age eligibility not specified;? confirm with (the )?gym\.
 export function cleanPriceNote(note: string | null | undefined): string {
   if (!note) return "";
   const sentences = note.replace(/\s+/g, " ").trim().split(/(?<=[.!?])\s+|(?<=[a-z0-9)])\s+(?=(?:Age eligibility|Confirm current availability)\b)/);
-  const seen = new Set<string>();
-  const kept: string[] = [];
+  let kept: { s: string; key: string }[] = [];
   for (const raw of sentences) {
     const s = raw.trim();
     if (!s || BOILERPLATE.some((b) => b.test(s))) continue;
     const key = s.toLowerCase().replace(/[^a-z0-9]/g, "");
-    if (!key || seen.has(key)) continue;
-    seen.add(key);
-    kept.push(s);
+    // A sentence already said inside a longer one adds nothing; a longer one replaces the shorter ones it contains.
+    const within = (inner: string, outer: string) => inner === outer || (inner.length >= 6 && outer.includes(inner));
+    if (!key || kept.some((k) => within(key, k.key))) continue;
+    kept = kept.filter((k) => !within(k.key, key));
+    kept.push({ s, key });
   }
-  return kept.join(" ");
+  return kept.map((k) => k.s).join(" ");
 }
 
 /** Public URL for a photo. Sample data uses site-relative paths under /public. */
