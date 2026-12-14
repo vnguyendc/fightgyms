@@ -10,7 +10,7 @@ export const revalidate = 3600;
 const PRICE = money(FOUNDING_PRICE_CENTS);
 
 export async function generateMetadata() {
-  return pageMetadata("/for-gyms", `For gym owners · ${SITE.name}`,
+  return pageMetadata("/for-gyms", "For gym owners",
     `A founding featured listing on ${SITE.name} is ${PRICE} for one year: top placement on your city pages, a Featured badge, and a monthly count of clicks to your site, phone and social links.`);
 }
 

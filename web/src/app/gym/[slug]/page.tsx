@@ -6,7 +6,7 @@ import { GymPhoto } from "@/components/GymPhoto";
 import { GetFeaturedButton } from "@/components/GetFeatured";
 import OutboundLink from "@/components/OutboundLink";
 import { getAllGyms, getGym, getPlace } from "@/lib/data";
-import { DOW, fmtTime, fullAddress, miles, money, photoUrl } from "@/lib/format";
+import { DOW, cleanPriceNote, fmtTime, fullAddress, miles, money, photoUrl, scheduleParts } from "@/lib/format";
 import { checkoutConfig } from "@/lib/featured";
 import { featuredToday, isFeatured, sameCityGyms } from "@/lib/geo";
 import { featuredPriceLabel } from "@/lib/stripe";
@@ -63,8 +63,8 @@ export default async function GymPage({ params }: PageProps<"/gym/[slug]">) {
   const live = runtimePolicy().mode === "live";
   const socials = g.socials.flatMap((s) => { const href = safeExternalUrl(s.url); return href ? [{ ...s, href }] : []; });
   const sameAs = [website, ...socials.map((s) => s.href)].filter((u): u is string => !!u);
-  const byDay = new Map<number, typeof g.classes>();
-  for (const c of g.classes) byDay.set(c.dow, [...(byDay.get(c.dow) ?? []), c]);
+  // Untimed rows (stored as midnight) are listed by name, never printed as "12am" on a made-up day.
+  const { byDay, untimed } = scheduleParts(g.classes);
   const lastVerified = g.prices.map((p) => p.verified_at).filter(Boolean).sort().at(-1);
   const order: Price["kind"][] = ["drop_in", "trial", "class_pack", "monthly", "fighter", "private"];
   const prices = [...g.prices].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
@@ -164,7 +164,7 @@ export default async function GymPage({ params }: PageProps<"/gym/[slug]">) {
                       <td className="py-2.5 pr-3 text-muted">
                         {p.contract_months ? `${p.contract_months}-mo contract` : p.contract_months === 0 ? "month to month" : ""}
                         {p.free_trial ? " · free trial" : ""}
-                        {p.notes ? ` · ${p.notes}` : ""}
+                        {cleanPriceNote(p.notes) ? ` · ${cleanPriceNote(p.notes)}` : ""}
                       </td>
                       <td className="py-2.5 text-right text-xs text-muted whitespace-nowrap">{VERIFIED_LABEL[p.verified_by ?? ""] ?? ""}</td>
                     </tr>
@@ -180,6 +180,8 @@ export default async function GymPage({ params }: PageProps<"/gym/[slug]">) {
             {g.classes.length === 0 ? (
               <p className="mt-2 text-muted text-sm">No schedule yet. {website && <OutboundLink href={website} slug={g.slug} type="website" external className="underline">Check the gym&apos;s site.</OutboundLink>}</p>
             ) : (
+              <>
+              {byDay.size > 0 && (
               <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {[1, 2, 3, 4, 5, 6, 0].filter((d) => byDay.has(d)).map((d) => (
                   <div key={d} className="rounded-lg border border-line p-3">
@@ -198,6 +200,17 @@ export default async function GymPage({ params }: PageProps<"/gym/[slug]">) {
                   </div>
                 ))}
               </div>
+              )}
+              {untimed.length > 0 && (
+                <div className="mt-3">
+                  {byDay.size > 0 && <h3 className="text-sm font-medium">More classes</h3>}
+                  <ul className="mt-2 flex flex-wrap gap-1.5 text-sm">
+                    {untimed.map((name) => <li key={name} className="rounded-md border border-line px-2 py-1">{name}</li>)}
+                  </ul>
+                  <p className="mt-2 text-xs text-muted">Class times are not listed here. {website ? <OutboundLink href={website} slug={g.slug} type="website" external className="underline">Check the gym&apos;s schedule.</OutboundLink> : "Check the gym\u2019s schedule."}</p>
+                </div>
+              )}
+              </>
             )}
           </section>
 

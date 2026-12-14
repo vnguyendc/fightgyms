@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { SITE, pageMetadata } from "@/lib/site";
+import { pageMetadata } from "@/lib/site";
 
 export async function generateMetadata() {
-  return pageMetadata("/for-gyms/thanks", `Thanks · ${SITE.name}`, "Your featured listing payment went through.", true, false);
+  return pageMetadata("/for-gyms/thanks", "Thanks", "Your featured listing payment went through.", true, false);
 }
 
 export default function Thanks() {
