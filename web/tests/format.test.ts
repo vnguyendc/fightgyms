@@ -33,6 +33,10 @@ test("price notes keep each distinct sentence once and drop the confirm-with-gym
     cleanPriceNote("Must be used with in 21 days of purchase. Must be used within 21 days of purchase Age eligibility not specified; confirm with gym. Confirm current availability and terms with gym."),
     "Must be used with in 21 days of purchase.",
   );
+  assert.equal(
+    cleanPriceNote("Drop-In. DROP-IN $40/class Must be used with in 21 days of purchase. Must be used within 21 days of purchase Age eligibility not specified; confirm with gym."),
+    "DROP-IN $40/class Must be used with in 21 days of purchase.",
+  );
   assert.equal(cleanPriceNote("Unlimited classes. No contract."), "Unlimited classes. No contract.");
   assert.equal(cleanPriceNote("Confirm current availability and terms with gym."), "");
   assert.equal(cleanPriceNote(null), "");
