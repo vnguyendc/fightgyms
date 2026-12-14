@@ -53,7 +53,7 @@ export function cleanPriceNote(note: string | null | undefined): string {
     if (!s || BOILERPLATE.some((b) => b.test(s))) continue;
     const key = s.toLowerCase().replace(/[^a-z0-9]/g, "");
     // A sentence already said inside a longer one adds nothing; a longer one replaces the shorter ones it contains.
-    const within = (inner: string, outer: string) => inner === outer || (inner.length >= 8 && outer.includes(inner));
+    const within = (inner: string, outer: string) => inner === outer || (inner.length >= 6 && outer.includes(inner));
     if (!key || kept.some((k) => within(key, k.key))) continue;
     kept = kept.filter((k) => !within(k.key, key));
     kept.push({ s, key });
