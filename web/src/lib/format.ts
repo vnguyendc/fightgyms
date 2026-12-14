@@ -14,6 +14,52 @@ export function fmtTime(t: string): string {
   return m ? `${hh}:${String(m).padStart(2, "0")}${ampm}` : `${hh}${ampm}`;
 }
 
+/**
+ * A class row whose start time is midnight: imports store "time not listed" this way (fight gyms
+ * do not run midnight classes), so it must not be printed as "12am".
+ */
+export function untimedClass(c: { start_time: string }): boolean {
+  return /^00:00(?::00)?$/.test(c.start_time.trim());
+}
+
+/** Split a gym's classes into a weekly grid of timed classes and a de-duplicated list of untimed class names. */
+export function scheduleParts<T extends { dow: number; start_time: string; name: string | null }>(classes: T[]): { byDay: Map<number, T[]>; untimed: string[] } {
+  const byDay = new Map<number, T[]>();
+  const seen = new Set<string>();
+  const untimed: string[] = [];
+  for (const c of classes) {
+    if (!untimedClass(c)) { byDay.set(c.dow, [...(byDay.get(c.dow) ?? []), c]); continue; }
+    const name = c.name?.trim();
+    if (!name || seen.has(name.toLowerCase())) continue;
+    seen.add(name.toLowerCase());
+    untimed.push(name);
+  }
+  return { byDay, untimed };
+}
+
+/** Sentences already said once on every gym page (the footer and price section tell visitors to confirm with the gym). */
+const BOILERPLATE = [/^age eligibility not specified;? confirm with (the )?gym\.?$/i, /^confirm current availability and terms with (the )?gym\.?$/i];
+
+/**
+ * Price notes as imported repeat themselves ("Must be used with in 21 days. Must be used within 21 days")
+ * and end in boilerplate. Keep each distinct sentence once, in order, and drop the boilerplate.
+ */
+export function cleanPriceNote(note: string | null | undefined): string {
+  if (!note) return "";
+  const sentences = note.replace(/\s+/g, " ").trim().split(/(?<=[.!?])\s+|(?<=[a-z0-9)])\s+(?=(?:Age eligibility|Confirm current availability)\b)/);
+  const seen = new Set<string>();
+  const kept: string[] = [];
+  for (const raw of sentences) {
+    const s = raw.trim();
+    if (!s || BOILERPLATE.some((b) => b.test(s))) continue;
+    const key = s.toLowerCase().replace(/[^a-z0-9]/g, "");
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    kept.push(s);
+  }
+  return kept.join(" ");
+}
+
 /** Public URL for a photo. Sample data uses site-relative paths under /public. */
 export function photoUrl(path: string): string {
   return path.startsWith("/") ? path : `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/gym-photos/${path}`;
