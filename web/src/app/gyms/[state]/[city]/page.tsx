@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import CityPage from "@/components/CityPage";
 import { getAllGyms, getGymsByPlace, getPlace, getPlaces } from "@/lib/data";
+import { CITY_GUIDES } from "@/lib/city-guides";
 import { cityComparison, listingSummary, nearbyOrNearest, placeCounts } from "@/lib/geo";
 import { cityPath, listingIndexable, pageMetadata } from "@/lib/site";
 
@@ -20,7 +21,7 @@ export async function generateMetadata({ params }: PageProps<"/gyms/[state]/[cit
   const gyms = await getGymsByPlace(place.slug);
   if (!gyms.length) notFound();
   const label = "Muay Thai & Kickboxing";
-  const description = [listingSummary(label, place, gyms), cityComparison(label, place, gyms)].filter(Boolean).join(" ");
+  const description = CITY_GUIDES[place.slug]?.meta ?? [listingSummary(label, place, gyms), cityComparison(label, place, gyms)].filter(Boolean).join(" ");
   return pageMetadata(cityPath(place), `Muay Thai & Kickboxing Gyms in ${place.city}, ${place.state}`,
     description, true, listingIndexable(gyms));
 }

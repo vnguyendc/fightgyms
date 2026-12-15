@@ -3,6 +3,7 @@ import GymList from "@/components/GymList";
 import { miles, money } from "@/lib/format";
 import { NEARBY_RADIUS_MI, byListing, cityComparison, cityFacts, cityFaqs, coverage, coverageLine, featuredToday, isFeatured, listingSummary, type MoneyRange, type NearbyPlace } from "@/lib/geo";
 import { SITE, breadcrumbJsonLd, cityPath, distinctStyles, jsonLd as serializeJsonLd } from "@/lib/site";
+import { CITY_GUIDES, type CityGuide } from "@/lib/city-guides";
 import { STYLE_LABEL, type GymCard as GymCardT, type Place, type Style } from "@/lib/types";
 
 function priceSpan(range: MoneyRange): string {
@@ -43,6 +44,34 @@ function NearbyCities({ city, nearby }: { city: string; nearby: NearbyPlace[] })
           <Link key={place.slug} href={cityPath(place)} className="rounded-full border border-line px-4 py-2 text-sm hover:border-accent">
             {place.city}, {place.state} <span className="text-muted">({count} · {miles(distanceMi)})</span>
           </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function CityGuideSection({ city, guide, gyms }: { city: string; guide: CityGuide; gyms: GymCardT[] }) {
+  const bySlug = new Map(gyms.map((g) => [g.slug, g]));
+  const placed = new Set<string>();
+  const areas = guide.areas
+    .map((a) => ({ name: a.name, blurb: a.blurb, list: a.gyms.flatMap((s) => { const g = bySlug.get(s); if (g) placed.add(s); return g ? [g] : []; }) }))
+    .filter((a) => a.list.length > 0);
+  if (!areas.length) return null;
+  const rest = gyms.filter((g) => !placed.has(g.slug));
+  if (rest.length) areas.push({ name: "Elsewhere in " + city, blurb: "", list: rest });
+  return (
+    <section className="mt-14 max-w-3xl">
+      <h2 className="text-xl font-semibold">Where to train in {city}, by neighborhood</h2>
+      {guide.intro.map((p, i) => <p key={i} className="mt-3 text-sm">{p}</p>)}
+      <div className="mt-6 space-y-5">
+        {areas.map((a) => (
+          <div key={a.name}>
+            <h3 className="font-medium">{a.name}</h3>
+            {a.blurb && <p className="mt-1 text-sm text-muted">{a.blurb}</p>}
+            <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+              {a.list.map((g) => <li key={g.id}><Link href={"/gym/" + g.slug} className="underline">{g.name}</Link></li>)}
+            </ul>
+          </div>
         ))}
       </div>
     </section>
@@ -127,6 +156,8 @@ export default function CityPage({ place, gyms, style, nearby = [], cityGyms = g
       ) : (
         <GymList gyms={ordered} today={today} />
       )}
+
+      {!style && CITY_GUIDES[place.slug] && <CityGuideSection city={place.city} guide={CITY_GUIDES[place.slug]} gyms={ordered} />}
 
       {beginner.length > 0 && (
         <section className="mt-14 max-w-3xl">
