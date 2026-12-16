@@ -58,6 +58,9 @@ export default async function ForGyms() {
       <p className="mt-6 text-sm text-muted">
         Already listed? <Link href="/claim" className="underline">Sign in to claim the gym</Link> or open your gym’s page and follow the owner link.
       </p>
+      <p className="mt-3 text-sm text-muted">
+        Free for any listed gym: <Link href="/for-gyms/badge" className="underline">a badge for your website</Link> that links to your gym’s page.
+      </p>
     </div>
   );
 }
@@ -97,6 +100,9 @@ function SelfServe({ price, mailto }: { price: string; mailto: string | null }) 
       </div>
       <p className="mt-6 text-sm text-muted">
         Not listed yet? <Link href="/claim" className="underline">Sign in to add your gym</Link>, then come back to feature it.
+      </p>
+      <p className="mt-3 text-sm text-muted">
+        Free for any listed gym: <Link href="/for-gyms/badge" className="underline">a badge for your website</Link> that links to your gym’s page.
       </p>
     </div>
   );

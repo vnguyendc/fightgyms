@@ -310,6 +310,9 @@ export default async function GymPage({ params }: PageProps<"/gym/[slug]">) {
                 <Link href="/for-gyms" className="mt-3 inline-block underline">See what it includes →</Link>
               </>
             )}
+            <p className="mt-3 border-t border-line pt-3 text-xs text-muted">
+              Own this gym? <Link href={`/for-gyms/badge?gym=${g.slug}`} className="underline">Add a free FindFightGyms badge to your website</Link>
+            </p>
           </div>
           {place && (
             <div className="rounded-xl border border-line p-4 text-sm">
