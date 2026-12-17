@@ -66,4 +66,84 @@ export const CITY_GUIDES: Record<string, CityGuide> = {
       { name: "Northeast DC", blurb: "A boxing gym on South Dakota Avenue NE.", gyms: ["strike-studio-dc-boxing-gym-washington-dc"] },
     ],
   },
+  "long-island-city-ny": {
+    meta: "Long Island City Muay Thai, kickboxing, boxing, MMA and BJJ gyms by area: Court Square and Queensboro Plaza, Dutch Kills and Hunters Point.",
+    intro: [
+      "Long Island City has five listed fight gyms packed into one zip code, 11101, which makes it one of the easiest places in New York to visit several gyms in a single evening. Most sit within a few blocks of Court Square and Queensboro Plaza, where the 7, E, M, G, N and W trains meet, one stop from Midtown Manhattan.",
+      "The rest are a short walk away: one in Dutch Kills on 31st Street and one near the Hunters Point waterfront on 5th Street. If you live in Astoria, Sunnyside or Midtown East, LIC is often a quicker commute than training in Manhattan. See the nearby Queens cities below too.",
+    ],
+    areas: [
+      { name: "Court Square & Queensboro Plaza", blurb: "Three gyms on 41st Avenue, 23rd Street and Queens Boulevard, all close to the Queensboro Plaza and Court Square stations.", gyms: ["long-island-mma-long-island-city-ny", "hinds-combat-sports-long-island-city-ny", "supreme-team-boxing-long-island-city-ny"] },
+      { name: "Dutch Kills", blurb: "A dedicated Muay Thai gym on the second floor of a building on 31st Street.", gyms: ["raktan-muay-thai-long-island-city-ny"] },
+      { name: "Hunters Point", blurb: "A kickboxing and jiu-jitsu gym on 5th Street, near the East River waterfront.", gyms: ["pack-house-kickboxing-bjj-fitness-long-island-city-ny"] },
+    ],
+  },
+  "columbia-md": {
+    meta: "Columbia, MD Muay Thai, BJJ, MMA and boxing gyms by area: Red Branch Road, east Columbia off Guilford and Berger Road, and Downtown Columbia.",
+    intro: [
+      "Columbia's five listed gyms are in three pockets, all inside Howard County and within a short drive of Route 29 or I-95. Two are neighbors on Red Branch Road, a light-industrial strip where jiu-jitsu, MMA and boxing share the same few blocks.",
+      "East Columbia has two more on Guilford Road and Berger Road, convenient for anyone coming from Jessup, Savage or the I-95 corridor. A boxing studio in Downtown Columbia rounds out the list. Laurel, Elkridge and Ellicott City are close enough to add to a shortlist. See the nearby cities below.",
+    ],
+    areas: [
+      { name: "Red Branch Road", blurb: "Two gyms a few doors apart on Red Branch Road: an MMA and jiu-jitsu academy and a boxing and fitness gym.", gyms: ["ground-control-mma-columbia-columbia-md", "elite-boxing-fitness-columbia-md"] },
+      { name: "East Columbia: Guilford Road & Berger Road", blurb: "A Thai boxing gym on Guilford Road and a Gracie Jiu-Jitsu and Muay Thai academy on Berger Road.", gyms: ["maryland-thai-boxing-columbia-md", "rising-tide-academy-columbia-gracie-jiu-jitsu-muay-thai-columbia-md"] },
+      { name: "Downtown Columbia", blurb: "A boxing studio on Twin Rivers Road.", gyms: ["title-boxing-club-columbia-m-flats-columbia-md"] },
+    ],
+  },
+  "rockville-md": {
+    meta: "Rockville, MD MMA, Brazilian Jiu-Jitsu, Muay Thai and boxing gyms by area: south Rockville near Randolph Road, and Traville off Shady Grove Road.",
+    intro: [
+      "Three of Rockville's four listed gyms are in the 20852 zip code in south Rockville, on Randolph Road, Wyaconda Road and Rock Creek Mill Road. That puts them within a short drive of North Bethesda, Kensington and Wheaton, and makes it practical to try more than one before you sign up.",
+      "The fourth is a boxing studio out at Traville on the west side, closer to Shady Grove, Gaithersburg and North Potomac. Montgomery County has more options in Bethesda, Gaithersburg, Olney and Silver Spring. See the nearby cities below.",
+    ],
+    areas: [
+      { name: "South Rockville: Randolph Road & Wyaconda Road", blurb: "An MMA gym on Randolph Road, a jiu-jitsu academy on Wyaconda Road and a long-running jiu-jitsu academy on Rock Creek Mill Road.", gyms: ["rising-tide-moco-mma-rockville-md", "theory-jiu-jitsu-rockville-md", "yamasaki-academy-rockville-md"] },
+      { name: "Traville & Shady Grove", blurb: "A boxing studio on Traville Gateway Drive.", gyms: ["title-boxing-club-rockville-rockville-md"] },
+    ],
+  },
+  "herndon-va": {
+    meta: "Herndon, VA Muay Thai and MMA gyms by area: Sunset Park Drive, Herndon Parkway and Centreville Road near Dulles.",
+    intro: [
+      "Herndon has an unusual concentration of Muay Thai for a town its size. Two gyms sit next door to each other on Sunset Park Drive, a third is on Herndon Parkway, and a fourth is on Centreville Road on the south side of town toward Dulles.",
+      "That makes Herndon a practical training base for anyone living or working in Reston, Sterling, Chantilly or the Dulles corridor. Sterling and Chantilly have their own gyms listed too. See the nearby cities below.",
+    ],
+    areas: [
+      { name: "Sunset Park Drive", blurb: "Two neighbors at 281 and 297 Sunset Park Drive: a Muay Thai gym and an MMA and fitness gym.", gyms: ["mantis-muay-thai-herndon-va", "pinnacle-mma-and-fitness-herndon-va"] },
+      { name: "Herndon Parkway", blurb: "A Muay Thai gym in an office park on Herndon Parkway.", gyms: ["bang-muay-thai-bmt-herndon-va"] },
+      { name: "Centreville Road (20171)", blurb: "A Muay Thai gym on Centreville Road, on the Dulles side of Herndon.", gyms: ["carabao-muay-thai-llc-herndon-va"] },
+    ],
+  },
+  "falls-church-va": {
+    meta: "Falls Church, VA Muay Thai, MMA and BJJ gyms by area: Seven Corners and East Broad Street, and Pimmit Hills on Leesburg Pike toward Tysons.",
+    intro: [
+      "Falls Church's four listed gyms split between two areas a few miles apart. Two are near Seven Corners, one on East Broad Street and one in the Seven Corners Center, which are handy for Arlington, Bailey's Crossroads and anyone coming out Route 50 or Route 7 from DC.",
+      "The other two are in the 22043 zip code by Pimmit Hills, on Pimmit Drive and Leesburg Pike, a short drive from Tysons and McLean. Arlington's Ballston and Columbia Pike gyms are also close by. See the nearby cities below.",
+    ],
+    areas: [
+      { name: "Seven Corners & East Broad Street", blurb: "A striking gym on East Broad Street and a Muay Thai gym in the Seven Corners Center.", gyms: ["strikelab-falls-church-va", "the-littlegiant-muay-thai-falls-church-va"] },
+      { name: "Pimmit Hills & Leesburg Pike", blurb: "Two MMA gyms on Pimmit Drive and Leesburg Pike, toward Tysons.", gyms: ["kaizen-mma-falls-church-falls-church-va", "wolf-mma-falls-church-va"] },
+    ],
+  },
+  "alexandria-va": {
+    meta: "Alexandria, VA Muay Thai and boxing gyms by area: Old Town and the Eisenhower area, and the West End on Duke Street.",
+    intro: [
+      "Alexandria's listed gyms are in two parts of the city. Two are in the 22314 zip code on the south edge of Old Town, a boxing gym on Hooffs Run Drive and a Muay Thai gym on South Dove Street, both a short drive or ride from the King Street and Eisenhower Avenue Metro stations.",
+      "The third is a Muay Thai academy on Duke Street in the West End, which is easier to reach from Fairfax, Annandale and Springfield. Arlington's Potomac Yard and Columbia Pike gyms are only a few minutes north. See the nearby cities below.",
+    ],
+    areas: [
+      { name: "Old Town & Eisenhower", blurb: "A boxing gym on Hooffs Run Drive and a Muay Thai gym on South Dove Street.", gyms: ["strike-studio-alexandria-boxing-gym-alexandria-va", "atlas-muay-thai-alexandria-va"] },
+      { name: "West End: Duke Street", blurb: "A Muay Thai academy on Duke Street.", gyms: ["1up-muaythai-academy-alexandria-va"] },
+    ],
+  },
+  "jersey-city-nj": {
+    meta: "Jersey City Muay Thai, kickboxing and boxing gyms: a striking gym by Newport and Hamilton Park and a Muay Thai gym in the Heights on Kennedy Boulevard.",
+    intro: [
+      "Jersey City has two listed fight gyms at opposite ends of town. CULTR Fight Club is on 15th Street near Newport and Hamilton Park, a short walk from the Newport PATH station for anyone commuting from Manhattan or Hoboken.",
+      "JC Muay Thai is up in the Heights on Kennedy Boulevard, closer to Union City and North Bergen. North Bergen and the rest of Hudson and Bergen County have more gyms listed. See the nearby cities below.",
+    ],
+    areas: [
+      { name: "Newport & Hamilton Park", blurb: "A Muay Thai, kickboxing, boxing and jiu-jitsu gym on 15th Street.", gyms: ["cultr-fight-club-jersey-city-nj"] },
+      { name: "The Heights", blurb: "A Muay Thai gym on Kennedy Boulevard.", gyms: ["jc-muay-thai-jersey-city-nj"] },
+    ],
+  },
 };
