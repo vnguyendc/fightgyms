@@ -3,6 +3,7 @@ import DirectoryState from "@/components/DirectoryState";
 import GymCard from "@/components/GymCard";
 import SiteSearch from "@/components/SiteSearch";
 import { getAllGyms, getPlaces } from "@/lib/data";
+import { guidedPlaces } from "@/lib/city-guides";
 import { listStates } from "@/lib/format";
 import { byCompleteness, placeCounts } from "@/lib/geo";
 import { SITE, cityPath, distinctStyleListing, gymIndexable, listingIndexable, pageMetadata } from "@/lib/site";
@@ -31,6 +32,9 @@ export default async function Home() {
   const topCities = (strong.length ? strong : cities).slice(0, 8);
   const featured = [...gyms].sort(byCompleteness).slice(0, 6);
   const states = listStates(cities.map((p) => p.state));
+  // Every city with a hand-written guide gets a homepage link, not just the eight largest.
+  const topSlugs = new Set(topCities.map((p) => p.slug));
+  const moreGuides = guidedPlaces(cities, counts).filter((p) => !topSlugs.has(p.slug));
 
   return (
     <div className="mx-auto max-w-6xl px-4">
@@ -48,6 +52,11 @@ export default async function Home() {
         <div className="mt-8"><SiteSearch size="large" /></div>
         <div className="mt-4 flex flex-wrap gap-2">
           {topCities.map((p) => (
+            <Link key={p.slug} href={cityPath(p)} className="rounded-full border border-line px-4 py-2 text-sm hover:border-accent">
+              {p.city}, {p.state} <span className="text-muted">({counts.get(p.slug)})</span>
+            </Link>
+          ))}
+          {moreGuides.map((p) => (
             <Link key={p.slug} href={cityPath(p)} className="rounded-full border border-line px-4 py-2 text-sm hover:border-accent">
               {p.city}, {p.state} <span className="text-muted">({counts.get(p.slug)})</span>
             </Link>
