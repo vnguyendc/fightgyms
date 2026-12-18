@@ -147,3 +147,12 @@ export const CITY_GUIDES: Record<string, CityGuide> = {
     ],
   },
 };
+
+/** Places that have a hand-written neighborhood guide, in guide order; cities with no listed gyms are left out. */
+export function guidedPlaces<T extends { slug: string }>(places: T[], counts?: Map<string, number>): T[] {
+  const bySlug = new Map(places.map((p) => [p.slug, p]));
+  return Object.keys(CITY_GUIDES).flatMap((slug) => {
+    const place = bySlug.get(slug);
+    return place && (!counts || counts.get(slug)) ? [place] : [];
+  });
+}
