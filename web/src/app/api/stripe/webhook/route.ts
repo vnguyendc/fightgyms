@@ -67,6 +67,7 @@ export async function POST(request: Request) {
   if (result === "featured" && slug) {
     try {
       revalidatePath(`/gym/${slug}`);
+      revalidatePath("/gyms/[state]", "page");
       revalidatePath("/gyms/[state]/[city]", "page");
       revalidatePath("/gyms/[state]/[city]/[style]", "page");
     } catch { /* pages still refresh on the hourly revalidate */ }

@@ -26,3 +26,29 @@ test("sitemap publishes only populated public city paths and discipline paths th
   assert.equal(paged.filter(url => url.includes("/gym/gym-")).length, 31);
   assert.ok(!paged.some(url => url.includes("/gyms/all")));
 });
+
+test("sitemap includes indexable multi-city state hubs and omits single-city /gyms/dc", () => {
+  const arlington = place;
+  const alexandria = { ...place, id: "alex", slug: "alexandria-va", city: "Alexandria" };
+  const dc = { ...place, id: "dc", slug: "washington-dc", city: "Washington", state: "DC" };
+  const gyms = [
+    { ...gym, monthly_cents: 15000, last_verified_at: "2026-10-01" },
+    { ...gym, id: "alex-gym", slug: "alex-gym", place_slug: "alexandria-va", city: "Alexandria", monthly_cents: 12000, last_verified_at: "2026-10-04" },
+    { ...gym, id: "dc-gym", slug: "dc-gym", place_slug: "washington-dc", city: "Washington", state: "DC", monthly_cents: 14000 },
+  ];
+  const entries = site.directorySitemap([arlington, alexandria, dc], gyms, true, false);
+  const urls = entries.map((e) => e.url);
+  assert.ok(urls.includes("https://findfightgyms.com/gyms/va"));
+  assert.ok(!urls.includes("https://findfightgyms.com/gyms/dc"));
+  assert.ok(urls.includes("https://findfightgyms.com/gyms/dc/washington"));
+  const hub = entries.find((e) => e.url.endsWith("/gyms/va"));
+  assert.equal(hub?.lastModified, "2026-10-04");
+  assert.equal(hub?.changeFrequency, "weekly");
+  assert.equal(hub?.priority, 0.7);
+  const thinPlaces = [arlington, alexandria];
+  const thinGyms = [
+    { ...gym, monthly_cents: null, drop_in_cents: null, trial_cents: null, class_count: 0 },
+    { ...gym, id: "b", slug: "b", place_slug: "alexandria-va" , monthly_cents: null, drop_in_cents: null, trial_cents: null, class_count: 0 },
+  ];
+  assert.ok(!site.directorySitemap(thinPlaces, thinGyms, true, false).some((e) => e.url.endsWith("/gyms/va")), "a thin two-gym state stays out of the sitemap");
+});

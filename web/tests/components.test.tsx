@@ -22,10 +22,18 @@ test("city structured data cannot break out of a script; card UI does not republ
   assert.ok(blocks.every((block: { aggregateRating?: unknown; review?: unknown }) => block.aggregateRating == null && block.review == null));
   assert.deepEqual(blocks[1].itemListElement.map((i: { name: string; item: string }) => [i.name, i.item]),
     [["Gyms", "https://findfightgyms.com/gyms"], ["Arlington, VA", "https://findfightgyms.com/gyms/va/arlington"]]);
-  const styled = renderToStaticMarkup(<CityPage place={place} gyms={[hostileGym]} cityGyms={[hostileGym, { ...gym, styles: ["kickboxing"] }]} style="muay_thai" />);
+  const hub = renderToStaticMarkup(<CityPage place={place} gyms={[hostileGym]} stateHub />);
+  const hubCrumbs = [...hub.matchAll(/type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]))[1];
+  assert.deepEqual(hubCrumbs.itemListElement.map((i: { name: string; item: string }) => [i.name, i.item]),
+    [["Gyms", "https://findfightgyms.com/gyms"], ["Virginia", "https://findfightgyms.com/gyms/va"], ["Arlington, VA", "https://findfightgyms.com/gyms/va/arlington"]]);
+  assert.match(hub, /href="\/gyms\/va"[^>]*>Virginia</);
+  const dcPlace = { ...place, slug: "washington-dc", city: "Washington", state: "DC" };
+  const dcHtml = renderToStaticMarkup(<CityPage place={dcPlace} gyms={[{ ...hostileGym, city: "Washington", state: "DC", place_slug: "washington-dc" }]} />);
+  assert.doesNotMatch(dcHtml, /href="\/gyms\/dc"/);
+  const styled = renderToStaticMarkup(<CityPage place={place} gyms={[hostileGym]} cityGyms={[hostileGym, { ...gym, styles: ["kickboxing"] }]} style="muay_thai" stateHub />);
   const crumbs = [...styled.matchAll(/type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]))[1];
   assert.deepEqual(crumbs.itemListElement.map((i: { name: string; item: string; position: number }) => [i.position, i.name, i.item]),
-    [[1, "Gyms", "https://findfightgyms.com/gyms"], [2, "Arlington, VA", "https://findfightgyms.com/gyms/va/arlington"], [3, "Muay Thai", "https://findfightgyms.com/gyms/va/arlington/muay-thai"]]);
+    [[1, "Gyms", "https://findfightgyms.com/gyms"], [2, "Virginia", "https://findfightgyms.com/gyms/va"], [3, "Arlington, VA", "https://findfightgyms.com/gyms/va/arlington"], [4, "Muay Thai", "https://findfightgyms.com/gyms/va/arlington/muay-thai"]]);
   assert.doesNotMatch(html, /free or cheap first class|dedicated beginner|Ranked by|typical drop-in/);
   assert.doesNotMatch(renderToStaticMarkup(<GymCard gym={gym} />), /★|reviews/);
   assert.match(html, /href="\/gym\/test-gym"/);

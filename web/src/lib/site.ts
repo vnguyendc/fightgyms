@@ -44,6 +44,20 @@ export function cityPath(place: Pick<Place, "state" | "slug">, style?: Style): s
   return style ? `${base}/${STYLE_SLUG[style]}` : base;
 }
 
+export function statePath(state: string): string {
+  return `/gyms/${state.toLowerCase()}`;
+}
+
+/** Canonical state hubs use a lowercase two-letter slug. Anything else is not a state route. */
+export function parseStateSlug(slug: string): string | null {
+  return /^[a-z]{2}$/.test(slug) ? slug.toUpperCase() : null;
+}
+
+/** A state hub is useful when two or more populated cities share the state. One city is the city page. */
+export function isStateHub(places: Pick<Place, "state">[], state: string): boolean {
+  return places.filter((p) => p.state === state).length >= 2;
+}
+
 /** A discipline page earns its own URL only when it lists a strict, non-empty subset of the city page; otherwise it duplicates it. */
 export function distinctStyleListing(local: Pick<GymCard, "styles">[], style: Style): boolean {
   const matching = local.filter(g => g.styles.includes(style)).length;
@@ -95,6 +109,12 @@ export function directorySitemap(places: Place[], gyms: GymCard[], indexable: bo
   const paths = new Map<string, string | undefined>();
   if (publicGyms.length) paths.set("", undefined);
   if (populatedPlaces.length) paths.set("/gyms", undefined);
+  const states = [...new Set(populatedPlaces.map((p) => p.state))];
+  for (const state of states) {
+    if (!isStateHub(populatedPlaces, state)) continue;
+    const local = publicGyms.filter((g) => populatedPlaces.some((p) => p.state === state && p.slug === g.place_slug));
+    if (listingIndexable(local)) paths.set(statePath(state), lastVerified(local));
+  }
   for (const place of populatedPlaces) {
     const local = publicGyms.filter(g => g.place_slug === place.slug);
     if (listingIndexable(local)) paths.set(cityPath(place), lastVerified(local));
@@ -107,7 +127,11 @@ export function directorySitemap(places: Place[], gyms: GymCard[], indexable: bo
   if (publicGyms.length) paths.set("/for-gyms", undefined);
   if (publicGyms.length) paths.set("/for-gyms/badge", undefined);
   if (hasEvents) paths.set("/events", undefined);
-  return [...paths].map(([path, lastModified]) => ({ url: `${SITE.url}${path}`, ...(lastModified ? { lastModified } : {}) }));
+  return [...paths].map(([path, lastModified]) => ({
+    url: `${SITE.url}${path}`,
+    ...(lastModified ? { lastModified } : {}),
+    ...(/^\/gyms\/[a-z]{2}$/.test(path) ? { changeFrequency: "weekly" as const, priority: 0.7 } : {}),
+  }));
 }
 
 export function safeExternalUrl(value: string | null | undefined): string | undefined {
