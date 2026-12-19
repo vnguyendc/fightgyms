@@ -7,6 +7,7 @@ import { guidedPlaces } from "@/lib/city-guides";
 import { listStates } from "@/lib/format";
 import { byCompleteness, placeCounts } from "@/lib/geo";
 import { SITE, cityPath, distinctStyleListing, gymIndexable, listingIndexable, pageMetadata } from "@/lib/site";
+import { stateNav } from "@/lib/states";
 import { LIVE_STYLES, STYLE_LABEL } from "@/lib/types";
 
 export const revalidate = 3600;
@@ -35,6 +36,7 @@ export default async function Home() {
   // Every city with a hand-written guide gets a homepage link, not just the eight largest.
   const topSlugs = new Set(topCities.map((p) => p.slug));
   const moreGuides = guidedPlaces(cities, counts).filter((p) => !topSlugs.has(p.slug));
+  const stateLinks = stateNav(places, gyms);
 
   return (
     <div className="mx-auto max-w-6xl px-4">
@@ -65,6 +67,17 @@ export default async function Home() {
             all cities →
           </Link>
         </div>
+        {stateLinks.length > 0 && (
+          <p className="mt-4 text-sm text-muted">
+            Browse by state:{" "}
+            {stateLinks.map((s, i) => (
+              <span key={s.state}>
+                {i > 0 && " · "}
+                <Link href={s.href} className="hover:text-ink underline">{s.name}</Link>
+              </span>
+            ))}
+          </p>
+        )}
       </section>
 
       {topCities.length > 0 && (

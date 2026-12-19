@@ -3,7 +3,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import CityPage from "@/components/CityPage";
 import { getAllGyms, getGymsByPlace, getPlace, getPlaces } from "@/lib/data";
 import { cityComparison, listingSummary, nearbyOrNearest, placeCounts } from "@/lib/geo";
-import { cityPath, listingIndexable, distinctStyleListing, pageMetadata } from "@/lib/site";
+import { cityPath, listingIndexable, distinctStyleListing, isStateHub, pageMetadata } from "@/lib/site";
 import { LIVE_STYLES, STYLE_LABEL, STYLE_SLUG, type Style } from "@/lib/types";
 
 export const revalidate = 3600;
@@ -49,5 +49,5 @@ export default async function Page({ params }: PageProps<"/gyms/[state]/[city]/[
   const place = await getPlace(`${city}-${state}`);
   if (!place) notFound();
   const [{ cityGyms, gyms }, places, all] = await Promise.all([styleListing(place, st), getPlaces(), getAllGyms()]);
-  return <CityPage place={place} gyms={gyms} cityGyms={cityGyms} style={st} nearby={nearbyOrNearest(place, places, placeCounts(all))} />;
+  return <CityPage place={place} gyms={gyms} cityGyms={cityGyms} style={st} nearby={nearbyOrNearest(place, places, placeCounts(all))} stateHub={isStateHub(places, place.state)} />;
 }

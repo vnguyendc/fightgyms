@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
+import * as stateHub from "../src/app/gyms/[state]/page";
 import * as city from "../src/app/gyms/[state]/[city]/page";
 import * as style from "../src/app/gyms/[state]/[city]/[style]/page";
 import * as profile from "../src/app/gym/[slug]/page";
@@ -23,10 +24,13 @@ Object.assign(process.env, {
 delete process.env.SHOW_SAMPLE;
 
 const cityProps = { params: Promise.resolve({ state: "va", city: "arlington" }), searchParams: Promise.resolve({}) };
+const stateProps = { params: Promise.resolve({ state: "va" }), searchParams: Promise.resolve({}) };
+const dcStateProps = { params: Promise.resolve({ state: "dc" }), searchParams: Promise.resolve({}) };
 const styleProps = { ...cityProps, params: Promise.resolve({ state: "va", city: "arlington", style: "muay-thai" }) };
 const gymProps = { ...cityProps, params: Promise.resolve({ slug: gym.slug }) };
 // next/navigation encodes the target and status in the error digest, not the message
 const redirectsToCity = (e: unknown) => /^NEXT_REDIRECT;\w+;\/gyms\/va\/arlington;308;/.test(String((e as { digest?: string }).digest));
+const redirectsToDc = (e: unknown) => /^NEXT_REDIRECT;\w+;\/gyms\/dc\/washington;308;/.test(String((e as { digest?: string }).digest));
 
 function fixtureResponse(input: string | URL | Request) {
   const url = new URL(input instanceof Request ? input.url : input);
@@ -73,6 +77,10 @@ test("populated routes have precise self canonicals and truthful metadata; empty
   assert.match(html, /href="\/gyms\/all"/);
   assert.match(html, /Cities[\s\S]*href="\/gyms\/va\/arlington"[\s\S]*href="\/gym\/test-gym"/);
   assert.match(renderToStaticMarkup(await cities.default()), /href="\/gyms\/all"/);
+  assert.deepEqual(await stateHub.generateStaticParams(), []);
+  await assert.rejects(() => stateHub.generateMetadata(stateProps), redirectsToCity);
+  await assert.rejects(() => stateHub.default(stateProps), redirectsToCity);
+  assert.ok(!urls.includes("https://findfightgyms.com/gyms/va"), "a single-city state has no hub URL in the sitemap");
 });
 
 test("profiles use escaped, rating-free JSON-LD and preserve usable city links without bogus claims", async t => {
@@ -313,4 +321,82 @@ test("about and privacy pages are indexable, self-canonical, and state the metho
   assert.match(privacyHtml, /Vercel Web Analytics/);
   assert.doesNotMatch(privacyHtml, /Google Analytics|GA4|cookie banner/i, "must not describe tooling the site does not run");
   assert.match(privacyHtml, /do not set cookies/);
+});
+
+test("multi-city state hubs list cities, guides and gyms; DC redirects; unknown states 404", async t => {
+  const alexandria = { ...place, id: "alex", slug: "alexandria-va", city: "Alexandria" };
+  const dc = { ...place, id: "dc", slug: "washington-dc", city: "Washington", state: "DC" };
+  const alexGym = { ...gym, id: "alex-gym", slug: "alex-gym", name: "Alex Gym", place_slug: "alexandria-va", city: "Alexandria", monthly_cents: 12000 };
+  const dcGym = { ...gym, id: "dc-gym", slug: "dc-gym", name: "DC Gym", place_slug: "washington-dc", city: "Washington", state: "DC", monthly_cents: 14000 };
+  const priced = { ...gym, monthly_cents: 15000 };
+  t.mock.method(globalThis, "fetch", async (input: string | URL | Request) => {
+    const u = new URL(input instanceof Request ? input.url : input);
+    if (u.pathname.endsWith("/places")) {
+      const slug = u.searchParams.get("slug");
+      if (slug?.startsWith("eq.")) {
+        const wanted = slug.slice(3);
+        return Response.json([place, alexandria, dc].find((p) => p.slug === wanted) ?? null);
+      }
+      return Response.json([place, alexandria, dc]);
+    }
+    if (u.pathname.endsWith("/gym_cards") && !u.searchParams.get("slug")?.startsWith("eq.")) {
+      const placeSlug = u.searchParams.get("place_slug")?.replace(/^eq\./, "");
+      const rows = [priced, alexGym, dcGym];
+      return Response.json(placeSlug ? rows.filter((g) => g.place_slug === placeSlug) : rows);
+    }
+    return fixtureResponse(input);
+  });
+
+  assert.deepEqual(await stateHub.generateStaticParams(), [{ state: "va" }]);
+  const metadata = await stateHub.generateMetadata(stateProps);
+  assert.equal(metadata.alternates?.canonical, "https://findfightgyms.com/gyms/va");
+  assert.equal(metadata.openGraph?.url, "https://findfightgyms.com/gyms/va");
+  assert.match(metadata.title as string, /Virginia/);
+  assert.match(metadata.description ?? "", /2 Muay Thai and kickboxing gyms are listed across 2 cities in Virginia/);
+  assert.deepEqual(metadata.robots, { index: true, follow: true });
+
+  const html = renderToStaticMarkup(await stateHub.default(stateProps));
+  assert.match(html, /Home<\/a> \/ <a[^>]*>Gyms<\/a> \/ Virginia/);
+  assert.match(html, /href="\/gyms\/va\/arlington"/);
+  assert.match(html, /href="\/gyms\/va\/alexandria"/);
+  assert.match(html, /City guides in Virginia/);
+  assert.match(html, /href="\/gym\/test-gym"/);
+  assert.match(html, /href="\/gym\/alex-gym"/);
+  const blocks = [...html.matchAll(/type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+  assert.equal(blocks[0]["@type"], "CollectionPage");
+  assert.equal(blocks[0].mainEntity["@type"], "ItemList");
+  assert.deepEqual(blocks[0].mainEntity.itemListElement.map((i: { url: string }) => i.url),
+    ["https://findfightgyms.com/gyms/va/alexandria", "https://findfightgyms.com/gyms/va/arlington"]);
+  assert.equal(blocks[1]["@type"], "BreadcrumbList");
+  assert.deepEqual(blocks[1].itemListElement.map((i: { name: string; item: string }) => [i.name, i.item]),
+    [["Home", "https://findfightgyms.com/"], ["Gyms", "https://findfightgyms.com/gyms"], ["Virginia", "https://findfightgyms.com/gyms/va"]]);
+
+  await assert.rejects(() => stateHub.generateMetadata(dcStateProps), redirectsToDc);
+  await assert.rejects(() => stateHub.default(dcStateProps), redirectsToDc);
+  for (const slug of ["zz", "VA", "virginia"]) {
+    const props = { params: Promise.resolve({ state: slug }), searchParams: Promise.resolve({}) };
+    await assert.rejects(() => stateHub.generateMetadata(props), /NEXT_HTTP_ERROR_FALLBACK;404/, slug);
+    await assert.rejects(() => stateHub.default(props), /NEXT_HTTP_ERROR_FALLBACK;404/, slug);
+  }
+
+  const cityHtml = renderToStaticMarkup(await city.default(cityProps));
+  assert.match(cityHtml, /href="\/gyms\/va"[^>]*>Virginia</);
+  const dcCity = renderToStaticMarkup(await city.default({ params: Promise.resolve({ state: "dc", city: "washington" }), searchParams: Promise.resolve({}) }));
+  assert.doesNotMatch(dcCity, /href="\/gyms\/dc"/);
+  assert.match(dcCity, /Gyms<\/a> \/ DC \//);
+
+  const indexHtml = renderToStaticMarkup(await cities.default());
+  assert.match(indexHtml, /Browse by State/);
+  assert.match(indexHtml, /href="\/gyms\/va"/);
+  assert.match(indexHtml, /href="\/gyms\/dc\/washington"/);
+  assert.doesNotMatch(indexHtml, /href="\/gyms\/dc"/);
+
+  const homeHtml = renderToStaticMarkup(await home.default());
+  assert.match(homeHtml, /Browse by state:/);
+  assert.match(homeHtml, /href="\/gyms\/va"/);
+  assert.match(homeHtml, /href="\/gyms\/dc\/washington"/);
+
+  const urls = (await sitemap()).map((e) => e.url);
+  assert.ok(urls.includes("https://findfightgyms.com/gyms/va"));
+  assert.ok(!urls.includes("https://findfightgyms.com/gyms/dc"));
 });

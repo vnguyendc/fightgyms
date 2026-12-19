@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { fullAddress } from "../src/lib/format";
+import { fullAddress, stateName } from "../src/lib/format";
 
 test("a street-only address gains its city and state; printed full addresses stay as they are", () => {
   assert.equal(fullAddress({ address: "67 Ingraham St", city: "Brooklyn", state: "NY" }), "67 Ingraham St, Brooklyn, NY");
@@ -40,4 +40,11 @@ test("price notes keep each distinct sentence once and drop the confirm-with-gym
   assert.equal(cleanPriceNote("Unlimited classes. No contract."), "Unlimited classes. No contract.");
   assert.equal(cleanPriceNote("Confirm current availability and terms with gym."), "");
   assert.equal(cleanPriceNote(null), "");
+});
+
+test("state codes expand to full names used on hub pages and breadcrumbs", () => {
+  assert.equal(stateName("nj"), "New Jersey");
+  assert.equal(stateName("NY"), "New York");
+  assert.equal(stateName("DC"), "District of Columbia");
+  assert.equal(stateName("VA"), "Virginia");
 });

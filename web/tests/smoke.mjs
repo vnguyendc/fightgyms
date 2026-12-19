@@ -74,7 +74,7 @@ try {
   const directives = [...missing.html.matchAll(/<meta name="robots" content="([^"]*)"/g)].map((m) => m[1]);
   assert.ok(directives.length >= 1 && directives.every((d) => d.startsWith("noindex")), `404 pages must never carry an index directive: ${directives}`);
   console.log("PASS 404: robots directives all noindex");
-  for (const path of ["/gym/sample-siam-strike-arlington-va", "/gyms/va/arlington", "/gyms/va/arlington/muay-thai", "/gyms/all/page/2"]) {
+  for (const path of ["/gym/sample-siam-strike-arlington-va", "/gyms/va", "/gyms/dc", "/gyms/va/arlington", "/gyms/va/arlington/muay-thai", "/gyms/all/page/2"]) {
     const { status, html } = await request(path);
     assert.equal(status, 404, path);
     assert.match(html, /noindex/);

@@ -8,6 +8,7 @@ import * as all from "../src/app/gyms/all/page";
 import * as allPage from "../src/app/gyms/all/page/[n]/page";
 import * as events from "../src/app/events/page";
 import * as claim from "../src/app/claim/page";
+import * as stateHub from "../src/app/gyms/[state]/page";
 import * as city from "../src/app/gyms/[state]/[city]/page";
 import * as style from "../src/app/gyms/[state]/[city]/[style]/page";
 import * as profile from "../src/app/gym/[slug]/page";
@@ -36,10 +37,11 @@ test("unconfigured directory pages have self canonicals, noindex, and explicit u
 test("production has no sample route params or sitemap without a backend", async () => {
   assert.deepEqual(await sitemap(), []);
   assert.equal(robots().sitemap, undefined);
-  for (const route of [city, style, profile, allPage]) assert.deepEqual(await route.generateStaticParams(), []);
+  for (const route of [stateHub, city, style, profile, allPage]) assert.deepEqual(await route.generateStaticParams(), []);
 });
 
 test("fictional city, style and profile requests are 404s, not empty success pages", async () => {
+  await assert.rejects(() => stateHub.default({ params: Promise.resolve({ state: "va" }), searchParams: Promise.resolve({}) }), /NEXT_HTTP_ERROR_FALLBACK;404/);
   await assert.rejects(() => city.default({ params: Promise.resolve({ state: "va", city: "arlington" }), searchParams: Promise.resolve({}) }), /NEXT_HTTP_ERROR_FALLBACK;404/);
   await assert.rejects(() => style.default({ params: Promise.resolve({ state: "va", city: "arlington", style: "muay-thai" }), searchParams: Promise.resolve({}) }), /NEXT_HTTP_ERROR_FALLBACK;404/);
   await assert.rejects(() => profile.default({ params: Promise.resolve({ slug: "sample-siam-strike-arlington-va" }), searchParams: Promise.resolve({}) }), /NEXT_HTTP_ERROR_FALLBACK;404/);

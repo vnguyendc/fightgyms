@@ -4,7 +4,7 @@ import CityPage from "@/components/CityPage";
 import { getAllGyms, getGymsByPlace, getPlace, getPlaces } from "@/lib/data";
 import { CITY_GUIDES } from "@/lib/city-guides";
 import { cityComparison, listingSummary, nearbyOrNearest, placeCounts } from "@/lib/geo";
-import { cityPath, listingIndexable, pageMetadata } from "@/lib/site";
+import { cityPath, isStateHub, listingIndexable, pageMetadata } from "@/lib/site";
 
 export const revalidate = 3600;
 export const dynamicParams = true;
@@ -32,5 +32,5 @@ export default async function Page({ params }: PageProps<"/gyms/[state]/[city]">
   if (!place) notFound();
   const [gyms, places, all] = await Promise.all([getGymsByPlace(place.slug), getPlaces(), getAllGyms()]);
   if (!gyms.length) notFound();
-  return <CityPage place={place} gyms={gyms} nearby={nearbyOrNearest(place, places, placeCounts(all))} />;
+  return <CityPage place={place} gyms={gyms} nearby={nearbyOrNearest(place, places, placeCounts(all))} stateHub={isStateHub(places, place.state)} />;
 }

@@ -2,8 +2,9 @@ import Link from "next/link";
 import GymList from "@/components/GymList";
 import { miles, money } from "@/lib/format";
 import { NEARBY_RADIUS_MI, byListing, cityComparison, cityFacts, cityFaqs, coverage, coverageLine, featuredToday, isFeatured, listingSummary, type MoneyRange, type NearbyPlace } from "@/lib/geo";
-import { SITE, breadcrumbJsonLd, cityPath, distinctStyles, jsonLd as serializeJsonLd } from "@/lib/site";
+import { SITE, breadcrumbJsonLd, cityPath, distinctStyles, jsonLd as serializeJsonLd, statePath } from "@/lib/site";
 import { CITY_GUIDES, type CityGuide } from "@/lib/city-guides";
+import { stateName } from "@/lib/format";
 import { STYLE_LABEL, type GymCard as GymCardT, type Place, type Style } from "@/lib/types";
 
 function priceSpan(range: MoneyRange): string {
@@ -79,7 +80,7 @@ function CityGuideSection({ city, guide, gyms }: { city: string; guide: CityGuid
 }
 
 /** `cityGyms` is the unfiltered city listing; a discipline page passes it so chips are judged against the whole city. */
-export default function CityPage({ place, gyms, style, nearby = [], cityGyms = gyms }: { place: Place; gyms: GymCardT[]; style?: Style; nearby?: NearbyPlace[]; cityGyms?: GymCardT[] }) {
+export default function CityPage({ place, gyms, style, nearby = [], cityGyms = gyms, stateHub = false }: { place: Place; gyms: GymCardT[]; style?: Style; nearby?: NearbyPlace[]; cityGyms?: GymCardT[]; stateHub?: boolean }) {
   const base = cityPath(place);
   const label = style ? STYLE_LABEL[style] : "Muay Thai & Kickboxing";
   const today = featuredToday();
@@ -113,7 +114,11 @@ export default function CityPage({ place, gyms, style, nearby = [], cityGyms = g
     })),
   } : null;
 
-  const trail = [{ name: "Gyms", path: "/gyms" }, { name: `${place.city}, ${place.state}`, path: base }];
+  const trail = [
+    { name: "Gyms", path: "/gyms" },
+    ...(stateHub ? [{ name: stateName(place.state), path: statePath(place.state) }] : []),
+    { name: `${place.city}, ${place.state}`, path: base },
+  ];
   if (style) trail.push({ name: STYLE_LABEL[style], path: cityPath(place, style) });
 
   return (
@@ -122,7 +127,10 @@ export default function CityPage({ place, gyms, style, nearby = [], cityGyms = g
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbJsonLd(trail)) }} />
       {faqLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(faqLd) }} />}
       <nav className="text-sm text-muted mb-4">
-        <Link href="/gyms" className="hover:text-ink">Gyms</Link> / {place.state} /{" "}
+        <Link href="/gyms" className="hover:text-ink">Gyms</Link>
+        {" / "}
+        {stateHub ? <Link href={statePath(place.state)} className="hover:text-ink">{stateName(place.state)}</Link> : place.state}
+        {" / "}
         {style ? <Link href={base} className="hover:text-ink">{place.city}</Link> : place.city}
         {style && ` / ${STYLE_LABEL[style]}`}
       </nav>
