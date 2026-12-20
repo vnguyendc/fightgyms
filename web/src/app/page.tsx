@@ -131,6 +131,15 @@ export default async function Home() {
         ))}
       </section>
 
+      {gyms.length > 0 && (
+        <section className="py-4">
+          <p className="text-sm text-muted">
+            Published monthly, drop-in, and trial prices, summarized from listed gyms.{" "}
+            <Link href="/guides/muay-thai-cost" className="text-ink underline hover:text-accent">Muay Thai &amp; kickboxing pricing guide →</Link>
+          </p>
+        </section>
+      )}
+
       <section className="py-8">
         <h2 className="text-xl font-semibold mb-3">Browse by discipline</h2>
         <div className="flex flex-wrap gap-2">

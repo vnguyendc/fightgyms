@@ -13,6 +13,8 @@ import * as events from "../src/app/events/page";
 import * as search from "../src/app/search/page";
 import * as about from "../src/app/about/page";
 import * as privacy from "../src/app/privacy/page";
+import * as guides from "../src/app/guides/page";
+import * as costGuide from "../src/app/guides/muay-thai-cost/page";
 import sitemap from "../src/app/sitemap";
 import robots from "../src/app/robots";
 import { gym, place } from "./fixtures";
@@ -65,6 +67,8 @@ test("populated routes have precise self canonicals and truthful metadata; empty
   assert.deepEqual(allMeta.robots, { index: false, follow: true });
   const urls = (await sitemap()).map(e => e.url);
   assert.ok(urls.includes("https://findfightgyms.com/gym/test-gym"));
+  assert.ok(urls.includes("https://findfightgyms.com/guides"));
+  assert.ok(urls.includes("https://findfightgyms.com/guides/muay-thai-cost"));
   assert.ok(!urls.some(url => url.includes("/gyms/all")));
   assert.ok(!urls.some(url => /kickboxing$|\/events$|\/claim$|\/search$/.test(url)));
   assert.equal(robots().sitemap, "https://findfightgyms.com/sitemap.xml");
@@ -75,6 +79,7 @@ test("populated routes have precise self canonicals and truthful metadata; empty
   assert.doesNotMatch(html, /Explore the directory|listed alphabetically/);
   assert.doesNotMatch(html, /href="\/gyms\/va\/arlington\/(muay-thai|kickboxing)"/, "home never links a redirecting discipline page");
   assert.match(html, /href="\/gyms\/all"/);
+  assert.match(html, /href="\/guides\/muay-thai-cost"/);
   assert.match(html, /Cities[\s\S]*href="\/gyms\/va\/arlington"[\s\S]*href="\/gym\/test-gym"/);
   assert.match(renderToStaticMarkup(await cities.default()), /href="\/gyms\/all"/);
   assert.deepEqual(await stateHub.generateStaticParams(), []);
@@ -298,6 +303,39 @@ test("profiles show what it costs, where the facts came from, and the nearest gy
   assert.match(html, /Nearby gyms in Arlington[\s\S]*href="\/gym\/near-gym"[\s\S]*mi</);
   const schema = JSON.parse(html.match(/type="application\/ld\+json">([\s\S]*?)<\/script>/)![1]);
   assert.equal(schema.priceRange, "$20 trial");
+});
+
+test("guides index and the live pricing guide are indexable, self-canonical, and quote directory prices", async (t) => {
+  const priced = { ...gym, monthly_cents: 15000, drop_in_cents: 2500, trial_cents: 0 };
+  const mate = { ...priced, id: "mate", slug: "mate-gym", name: "Mate Gym", monthly_cents: 18000, drop_in_cents: 3000, trial_cents: 2000 };
+  t.mock.method(globalThis, "fetch", async (input: string | URL | Request) => {
+    const url = new URL(input instanceof Request ? input.url : input);
+    if (url.pathname.endsWith("/gym_cards")) return Response.json([priced, mate]);
+    return fixtureResponse(input);
+  });
+  for (const [route, path] of [[guides, "/guides"], [costGuide, "/guides/muay-thai-cost"]] as const) {
+    const metadata = await route.generateMetadata();
+    assert.equal(metadata.alternates?.canonical, `https://findfightgyms.com${path}`);
+    assert.deepEqual(metadata.robots, { index: true, follow: true });
+  }
+  const indexHtml = renderToStaticMarkup(await guides.default());
+  assert.match(indexHtml, /<h1[^>]*>Guides/);
+  assert.match(indexHtml, /href="\/guides\/muay-thai-cost"/);
+  const indexLd = [...indexHtml.matchAll(/type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+  assert.equal(indexLd[0]["@type"], "CollectionPage");
+  assert.equal(indexLd[1]["@type"], "BreadcrumbList");
+  const html = renderToStaticMarkup(await costGuide.default());
+  assert.match(html, /Muay Thai &amp; Kickboxing Class Costs/);
+  assert.match(html, /\$165/);
+  assert.match(html, /href="\/gym\/test-gym"/);
+  assert.match(html, /href="\/gyms\/va\/arlington"/);
+  assert.match(html, /href="\/claim"/);
+  assert.match(html, /href="\/for-gyms"/);
+  assert.match(html, /typical retail ranges for starter gear, not gym fees/i);
+  assert.doesNotMatch(html, /NaN|Infinity|aggregateRating|★/);
+  const blocks = [...html.matchAll(/type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+  assert.deepEqual(blocks.map((b: { "@type": string }) => b["@type"]), ["Article", "FAQPage", "BreadcrumbList"]);
+  assert.equal(blocks[1].mainEntity.length, 4);
 });
 
 test("about and privacy pages are indexable, self-canonical, and state the method and the data handling plainly", async (t) => {

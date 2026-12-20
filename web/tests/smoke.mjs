@@ -30,7 +30,7 @@ try {
     server.once("error", error => { clearTimeout(timeout); reject(error); });
     server.once("exit", () => { clearTimeout(timeout); reject(new Error(`Server exited early: ${logs}`)); });
   });
-  for (const path of ["/", "/gyms", "/gyms/all", "/events", "/claim?gym=sample-siam-strike-arlington-va", "/search?q=arlington"]) {
+  for (const path of ["/", "/gyms", "/gyms/all", "/events", "/guides/muay-thai-cost", "/claim?gym=sample-siam-strike-arlington-va", "/search?q=arlington"]) {
     const { status, html } = await request(path);
     assert.equal(status, 200, path);
     assert.match(html, /<meta name="robots" content="noindex, nofollow"/);
@@ -40,7 +40,7 @@ try {
     assert.match(html, path.startsWith("/claim") ? /not available yet/ : /Directory temporarily unavailable/);
     console.log(`PASS ${status} ${path}: self canonical, noindex, honest state`);
   }
-  for (const path of ["/about", "/privacy", "/for-gyms"]) {
+  for (const path of ["/about", "/privacy", "/for-gyms", "/guides"]) {
     const { status, html } = await request(path);
     assert.equal(status, 200, path);
     assert.match(html, /<meta name="robots" content="noindex, nofollow"/);
@@ -59,6 +59,7 @@ try {
   assert.match(homeHtml, /href="\/about"/);
   assert.match(homeHtml, /href="\/for-gyms"/);
   assert.match(homeHtml, /href="\/privacy"/);
+  assert.match(homeHtml, /href="\/guides"/);
   assert.doesNotMatch(homeHtml, /href="\/events"/);
   const about = await request("/about");
   assert.doesNotMatch(about.html, /Maryland and Virginia/);

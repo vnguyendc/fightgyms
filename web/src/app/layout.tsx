@@ -36,6 +36,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             <span className="flex gap-4">
               <Link href="/gyms" className="hover:text-ink">All cities</Link>
               <Link href="/gyms/all" className="hover:text-ink">All gyms</Link>
+              <Link href="/guides" className="hover:text-ink">Guides</Link>
               <Link href="/about" className="hover:text-ink">About</Link>
               <Link href="/for-gyms" className="hover:text-ink">For gym owners</Link>
               <Link href="/privacy" className="hover:text-ink">Privacy</Link>
