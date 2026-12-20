@@ -33,7 +33,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <footer className="border-t border-line mt-16">
           <div className="mx-auto max-w-6xl px-4 py-8 text-sm text-muted flex flex-wrap gap-x-6 gap-y-2 justify-between">
             <span>© {new Date().getFullYear()} {SITE.name}. Confirm current prices and schedules with the gym before visiting.</span>
-            <span className="flex gap-4">
+            <span className="flex flex-wrap gap-x-4 gap-y-2">
               <Link href="/gyms" className="hover:text-ink">All cities</Link>
               <Link href="/gyms/all" className="hover:text-ink">All gyms</Link>
               <Link href="/guides" className="hover:text-ink">Guides</Link>
