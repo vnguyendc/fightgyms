@@ -109,6 +109,8 @@ export function directorySitemap(places: Place[], gyms: GymCard[], indexable: bo
   const paths = new Map<string, string | undefined>();
   if (publicGyms.length) paths.set("", undefined);
   if (populatedPlaces.length) paths.set("/gyms", undefined);
+  if (publicGyms.length) paths.set("/guides", undefined);
+  if (publicGyms.length) paths.set("/guides/muay-thai-cost", undefined);
   const states = [...new Set(populatedPlaces.map((p) => p.state))];
   for (const state of states) {
     if (!isStateHub(populatedPlaces, state)) continue;

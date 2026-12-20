@@ -13,6 +13,7 @@ export default function SiteHeader({ showEvents }: { showEvents: boolean }) {
           <div className="hidden sm:block"><SiteSearch /></div>
           <Link href="/search" className="sm:hidden hover:text-ink">Search</Link>
           <Link href="/gyms" className="hover:text-ink">Gyms</Link>
+          <Link href="/guides" className="hover:text-ink">Guides</Link>
           {showEvents && <Link href="/events" className="hover:text-ink">Events</Link>}
           <Link href="/claim" className="hidden sm:inline-block rounded-md border border-line px-3 py-1.5 hover:border-accent hover:text-ink">
             Gym updates

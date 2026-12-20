@@ -13,6 +13,8 @@ import * as city from "../src/app/gyms/[state]/[city]/page";
 import * as style from "../src/app/gyms/[state]/[city]/[style]/page";
 import * as profile from "../src/app/gym/[slug]/page";
 import * as search from "../src/app/search/page";
+import * as guides from "../src/app/guides/page";
+import * as costGuide from "../src/app/guides/muay-thai-cost/page";
 import sitemap from "../src/app/sitemap";
 import robots from "../src/app/robots";
 
@@ -59,8 +61,24 @@ test("claim stays noindex and says the feature is not available yet, independent
   assert.doesNotMatch(layout, /paused/i);
   assert.match(layout, /Claim or submit a gym/);
   assert.match(layout, /For gym owners/);
+  assert.match(layout, /href="\/guides"/);
   assert.match(header, /<SiteSearch/);
+  assert.match(header, /href="\/guides"/);
   assert.match(header, /showEvents &&/);
+});
+
+test("guides pages stay self-canonical and noindex without a backend", async () => {
+  for (const [route, path] of [[guides, "/guides"], [costGuide, "/guides/muay-thai-cost"]] as const) {
+    const metadata = await route.generateMetadata();
+    assert.equal(metadata.alternates?.canonical, `https://findfightgyms.com${path}`);
+    assert.deepEqual(metadata.robots, { index: false, follow: false });
+  }
+  const indexHtml = renderToStaticMarkup(await guides.default());
+  assert.match(indexHtml, /href="\/guides\/muay-thai-cost"/);
+  assert.doesNotMatch(indexHtml, /Siam Strike|Sample Arena/);
+  const costHtml = renderToStaticMarkup(await costGuide.default());
+  assert.match(costHtml, /Directory temporarily unavailable/);
+  assert.doesNotMatch(costHtml, /Siam Strike|NaN|Infinity/);
 });
 
 test("search page is noindex, escapes the query, and shows the unavailable state without a backend", async () => {
