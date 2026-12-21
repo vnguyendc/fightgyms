@@ -15,6 +15,7 @@ import * as about from "../src/app/about/page";
 import * as privacy from "../src/app/privacy/page";
 import * as guides from "../src/app/guides/page";
 import * as costGuide from "../src/app/guides/muay-thai-cost/page";
+import * as trialGuide from "../src/app/guides/free-trial-gyms/page";
 import sitemap from "../src/app/sitemap";
 import robots from "../src/app/robots";
 import { gym, place } from "./fixtures";
@@ -69,6 +70,7 @@ test("populated routes have precise self canonicals and truthful metadata; empty
   assert.ok(urls.includes("https://findfightgyms.com/gym/test-gym"));
   assert.ok(urls.includes("https://findfightgyms.com/guides"));
   assert.ok(urls.includes("https://findfightgyms.com/guides/muay-thai-cost"));
+  assert.ok(urls.includes("https://findfightgyms.com/guides/free-trial-gyms"));
   assert.ok(!urls.some(url => url.includes("/gyms/all")));
   assert.ok(!urls.some(url => /kickboxing$|\/events$|\/claim$|\/search$/.test(url)));
   assert.equal(robots().sitemap, "https://findfightgyms.com/sitemap.xml");
@@ -313,7 +315,7 @@ test("guides index and the live pricing guide are indexable, self-canonical, and
     if (url.pathname.endsWith("/gym_cards")) return Response.json([priced, mate]);
     return fixtureResponse(input);
   });
-  for (const [route, path] of [[guides, "/guides"], [costGuide, "/guides/muay-thai-cost"]] as const) {
+  for (const [route, path] of [[guides, "/guides"], [costGuide, "/guides/muay-thai-cost"], [trialGuide, "/guides/free-trial-gyms"]] as const) {
     const metadata = await route.generateMetadata();
     assert.equal(metadata.alternates?.canonical, `https://findfightgyms.com${path}`);
     assert.deepEqual(metadata.robots, { index: true, follow: true });
@@ -321,14 +323,17 @@ test("guides index and the live pricing guide are indexable, self-canonical, and
   const indexHtml = renderToStaticMarkup(await guides.default());
   assert.match(indexHtml, /<h1[^>]*>Guides/);
   assert.match(indexHtml, /href="\/guides\/muay-thai-cost"/);
+  assert.match(indexHtml, /href="\/guides\/free-trial-gyms"/);
   const indexLd = [...indexHtml.matchAll(/type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
   assert.equal(indexLd[0]["@type"], "CollectionPage");
+  assert.equal(indexLd[0].mainEntity.numberOfItems, 2);
   assert.equal(indexLd[1]["@type"], "BreadcrumbList");
   const html = renderToStaticMarkup(await costGuide.default());
   assert.match(html, /Muay Thai &amp; Kickboxing Class Costs/);
   assert.match(html, /\$165/);
   assert.match(html, /href="\/gym\/test-gym"/);
   assert.match(html, /href="\/gyms\/va\/arlington"/);
+  assert.match(html, /href="\/guides\/free-trial-gyms"/);
   assert.match(html, /href="\/claim"/);
   assert.match(html, /href="\/for-gyms"/);
   assert.match(html, /typical retail ranges for starter gear, not gym fees/i);
@@ -336,6 +341,19 @@ test("guides index and the live pricing guide are indexable, self-canonical, and
   const blocks = [...html.matchAll(/type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
   assert.deepEqual(blocks.map((b: { "@type": string }) => b["@type"]), ["Article", "FAQPage", "BreadcrumbList"]);
   assert.equal(blocks[1].mainEntity.length, 4);
+  const trialHtml = renderToStaticMarkup(await trialGuide.default());
+  assert.match(trialHtml, /Free Muay Thai &amp; Kickboxing Trial Classes/);
+  assert.match(trialHtml, /href="\/gym\/test-gym"/);
+  assert.match(trialHtml, /href="\/gyms\/va\/arlington"/);
+  assert.match(trialHtml, /href="\/guides\/muay-thai-cost"/);
+  assert.match(trialHtml, /href="\/for-gyms"/);
+  assert.match(trialHtml, /Free trial/);
+  assert.match(trialHtml, /\$20 intro/);
+  assert.doesNotMatch(trialHtml, /NaN|Infinity|aggregateRating|★/);
+  const trialBlocks = [...trialHtml.matchAll(/type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+  assert.deepEqual(trialBlocks.map((b: { "@type": string }) => b["@type"]), ["Article", "FAQPage", "BreadcrumbList"]);
+  assert.equal(trialBlocks[1].mainEntity.length, 4);
+  assert.deepEqual(trialBlocks[2].itemListElement.map((i: { name: string }) => i.name), ["Home", "Guides", "Free trial classes"]);
 });
 
 test("about and privacy pages are indexable, self-canonical, and state the method and the data handling plainly", async (t) => {
@@ -377,9 +395,11 @@ test("multi-city state hubs list cities, guides and gyms; DC redirects; unknown 
       }
       return Response.json([place, alexandria, dc]);
     }
-    if (u.pathname.endsWith("/gym_cards") && !u.searchParams.get("slug")?.startsWith("eq.")) {
-      const placeSlug = u.searchParams.get("place_slug")?.replace(/^eq\./, "");
+    if (u.pathname.endsWith("/gym_cards")) {
       const rows = [priced, alexGym, dcGym];
+      const slug = u.searchParams.get("slug");
+      if (slug?.startsWith("eq.")) return Response.json(rows.find((g) => g.slug === slug.slice(3)) ?? null);
+      const placeSlug = u.searchParams.get("place_slug")?.replace(/^eq\./, "");
       return Response.json(placeSlug ? rows.filter((g) => g.place_slug === placeSlug) : rows);
     }
     return fixtureResponse(input);
@@ -422,6 +442,17 @@ test("multi-city state hubs list cities, guides and gyms; DC redirects; unknown 
   const dcCity = renderToStaticMarkup(await city.default({ params: Promise.resolve({ state: "dc", city: "washington" }), searchParams: Promise.resolve({}) }));
   assert.doesNotMatch(dcCity, /href="\/gyms\/dc"/);
   assert.match(dcCity, /Gyms<\/a> \/ DC \//);
+
+  const vaGymHtml = renderToStaticMarkup(await profile.default(gymProps));
+  assert.match(vaGymHtml, /href="\/gyms\/va"[^>]*>Virginia</);
+  const vaCrumbs = [...vaGymHtml.matchAll(/type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]))[1];
+  assert.deepEqual(vaCrumbs.itemListElement.map((i: { name: string; item: string }) => [i.name, i.item]),
+    [["Gyms", "https://findfightgyms.com/gyms"], ["Virginia", "https://findfightgyms.com/gyms/va"], ["Arlington, VA", "https://findfightgyms.com/gyms/va/arlington"], ["Test gym", "https://findfightgyms.com/gym/test-gym"]]);
+  const dcGymHtml = renderToStaticMarkup(await profile.default({ ...gymProps, params: Promise.resolve({ slug: "dc-gym" }) }));
+  assert.doesNotMatch(dcGymHtml, /href="\/gyms\/dc"/);
+  const dcCrumbs = [...dcGymHtml.matchAll(/type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]))[1];
+  assert.deepEqual(dcCrumbs.itemListElement.map((i: { name: string; item: string }) => [i.name, i.item]),
+    [["Gyms", "https://findfightgyms.com/gyms"], ["Washington, DC", "https://findfightgyms.com/gyms/dc/washington"], ["DC Gym", "https://findfightgyms.com/gym/dc-gym"]]);
 
   const indexHtml = renderToStaticMarkup(await cities.default());
   assert.match(indexHtml, /Browse by State/);
