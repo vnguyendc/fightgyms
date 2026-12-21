@@ -5,12 +5,12 @@ import { Badge, FighterBadge } from "@/components/GymCard";
 import { GymPhoto } from "@/components/GymPhoto";
 import { GetFeaturedButton } from "@/components/GetFeatured";
 import OutboundLink from "@/components/OutboundLink";
-import { getAllGyms, getGym, getPlace } from "@/lib/data";
-import { DOW, cleanPriceNote, fmtTime, fullAddress, miles, money, photoUrl, scheduleParts } from "@/lib/format";
+import { getAllGyms, getGym, getPlace, getPlaces } from "@/lib/data";
+import { DOW, cleanPriceNote, fmtTime, fullAddress, miles, money, photoUrl, scheduleParts, stateName } from "@/lib/format";
 import { checkoutConfig } from "@/lib/featured";
 import { featuredToday, isFeatured, sameCityGyms } from "@/lib/geo";
 import { featuredPriceLabel } from "@/lib/stripe";
-import { SITE, breadcrumbJsonLd, cityPath, distinctStyleListing, jsonLd as serializeJsonLd, gymIndexable, pageMetadata, runtimePolicy, safeExternalUrl } from "@/lib/site";
+import { SITE, breadcrumbJsonLd, cityPath, distinctStyleListing, gymBreadcrumbTrail, isStateHub, jsonLd as serializeJsonLd, gymIndexable, pageMetadata, runtimePolicy, safeExternalUrl, statePath } from "@/lib/site";
 import { LIVE_STYLES, SOCIAL_LABEL, STYLE_LABEL, TAG_LABEL, type Price } from "@/lib/types";
 
 export const revalidate = 3600;
@@ -57,8 +57,11 @@ export default async function GymPage({ params }: PageProps<"/gym/[slug]">) {
   const g = await getGym(slug);
   if (!g) notFound();
 
-  const [place, all] = await Promise.all([g.place_slug ? getPlace(g.place_slug) : null, getAllGyms()]);
+  const [place, all, places] = await Promise.all([g.place_slug ? getPlace(g.place_slug) : null, getAllGyms(), getPlaces()]);
   const cityHref = place ? cityPath(place) : "/gyms";
+  const crumbs = gymBreadcrumbTrail(g, place, places);
+  const hubState = place?.state ?? g.state;
+  const stateHub = !!hubState && isStateHub(places, hubState);
   const website = safeExternalUrl(g.website);
   const live = runtimePolicy().mode === "live";
   const socials = g.socials.flatMap((s) => { const href = safeExternalUrl(s.url); return href ? [{ ...s, href }] : []; });
@@ -96,9 +99,16 @@ export default async function GymPage({ params }: PageProps<"/gym/[slug]">) {
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbJsonLd([{ name: "Gyms", path: "/gyms" }, ...(place ? [{ name: `${place.city}, ${place.state}`, path: cityHref }] : []), { name: g.name, path: `/gym/${g.slug}` }])) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbJsonLd(crumbs)) }} />
       <nav className="text-sm text-muted mb-4">
-        <Link href="/gyms" className="hover:text-ink">Gyms</Link> /{" "}
+        <Link href="/gyms" className="hover:text-ink">Gyms</Link>
+        {stateHub && hubState && (
+          <>
+            {" / "}
+            <Link href={statePath(hubState)} className="hover:text-ink">{stateName(hubState)}</Link>
+          </>
+        )}
+        {" / "}
         <Link href={cityHref} className="hover:text-ink">{g.city}, {g.state}</Link> / {g.name}
       </nav>
 

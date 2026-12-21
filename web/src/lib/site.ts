@@ -1,4 +1,5 @@
 import type { Metadata, MetadataRoute } from "next";
+import { stateName } from "./format";
 import { LIVE_STYLES, STYLE_SLUG, type GymCard, type Place, type Style } from "./types";
 
 const DEFAULT_ORIGIN = "https://findfightgyms.com";
@@ -111,6 +112,7 @@ export function directorySitemap(places: Place[], gyms: GymCard[], indexable: bo
   if (populatedPlaces.length) paths.set("/gyms", undefined);
   if (publicGyms.length) paths.set("/guides", undefined);
   if (publicGyms.length) paths.set("/guides/muay-thai-cost", undefined);
+  if (publicGyms.length) paths.set("/guides/free-trial-gyms", undefined);
   const states = [...new Set(populatedPlaces.map((p) => p.state))];
   for (const state of states) {
     if (!isStateHub(populatedPlaces, state)) continue;
@@ -156,6 +158,27 @@ export function pageMetadata(path: string, title: string, description: string, h
 /** Next already adds `noindex` to not-found pages; emitting an explicit index directive as well leaves two conflicting tags. */
 export function layoutRobots(policy: RuntimePolicy): Metadata["robots"] {
   return policy.indexable ? undefined : { index: false, follow: false };
+}
+
+/**
+ * Gym profile trail. Multi-city states insert the state hub between /gyms and the city page.
+ * DC stays Gyms → city → gym because /gyms/dc redirects to /gyms/dc/washington.
+ */
+export function gymBreadcrumbTrail(
+  gym: Pick<GymCard, "name" | "slug" | "city" | "state">,
+  place: Pick<Place, "city" | "state" | "slug"> | null,
+  places: Pick<Place, "state">[],
+): { name: string; path: string }[] {
+  const trail: { name: string; path: string }[] = [{ name: "Gyms", path: "/gyms" }];
+  const state = place?.state ?? gym.state;
+  if (state && isStateHub(places, state)) {
+    trail.push({ name: stateName(state), path: statePath(state) });
+  }
+  if (place) {
+    trail.push({ name: `${place.city}, ${place.state}`, path: cityPath(place) });
+  }
+  trail.push({ name: gym.name, path: `/gym/${gym.slug}` });
+  return trail;
 }
 
 /** BreadcrumbList for a site-relative trail; the last item is the current page. */

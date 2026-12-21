@@ -64,16 +64,26 @@ function dropInPrice(g: Pick<GymCard, "drop_in_cents">): number | null {
   return finite(g.drop_in_cents) && g.drop_in_cents > 0 ? g.drop_in_cents : null;
 }
 
-function trialPrice(g: Pick<GymCard, "trial_cents">): number | null {
+/** Published trial amount, including a free trial as $0. Missing, negative, and non-finite values stay out. */
+export function publishedTrialCents(g: Pick<GymCard, "trial_cents">): number | null {
   return finite(g.trial_cents) && g.trial_cents >= 0 ? g.trial_cents : null;
+}
+
+export function isFreeTrial(g: Pick<GymCard, "trial_cents">): boolean {
+  return publishedTrialCents(g) === 0;
+}
+
+export function isPaidIntro(g: Pick<GymCard, "trial_cents">): boolean {
+  const cents = publishedTrialCents(g);
+  return cents != null && cents > 0;
 }
 
 /** A published monthly, drop-in, or trial amount, including a free trial. */
 export function publishedPrice(g: Pick<GymCard, "monthly_cents" | "drop_in_cents" | "trial_cents">): boolean {
-  return monthlyPrice(g) != null || dropInPrice(g) != null || trialPrice(g) != null;
+  return monthlyPrice(g) != null || dropInPrice(g) != null || publishedTrialCents(g) != null;
 }
 
-function moneyStats(values: number[]): MoneyStats {
+export function moneyStats(values: number[]): MoneyStats {
   const nums = values.filter((n) => Number.isFinite(n)).sort((a, b) => a - b);
   if (!nums.length) return EMPTY_MONEY;
   const mid = Math.floor(nums.length / 2);
@@ -83,7 +93,7 @@ function moneyStats(values: number[]): MoneyStats {
 
 function trialStats(gyms: GymCard[]): TrialStats {
   const trials = gyms.flatMap((g) => {
-    const cents = trialPrice(g);
+    const cents = publishedTrialCents(g);
     return cents == null ? [] : [cents];
   });
   return {
@@ -117,7 +127,8 @@ function gymState(g: GymCard, placesBySlug: Map<string, Place>): string | null {
   return g.place_slug ? placesBySlug.get(g.place_slug)?.state ?? null : null;
 }
 
-function stateHref(state: string, populated: Place[]): string {
+/** Hub states link to /gyms/<state>; a single-city state (DC) links to its city page. */
+export function stateGuideHref(state: string, populated: Place[]): string {
   const local = populated.filter((p) => p.state === state);
   if (isStateHub(local, state)) return statePath(state);
   return local[0] ? cityPath(local[0]) : statePath(state);
@@ -140,7 +151,7 @@ export function pricingGuide(gyms: GymCard[], places: Place[]): PricingGuide {
     .map(([state, rows]) => ({
       state,
       name: stateName(state),
-      href: stateHref(state, populated),
+      href: stateGuideHref(state, populated),
       ...priceGroup(rows),
     }));
 
@@ -157,7 +168,7 @@ export function pricingGuide(gyms: GymCard[], places: Place[]): PricingGuide {
     return [{ place, pricedGyms, ...priceGroup(rows) }];
   }).sort((a, b) => b.pricedGyms - a.pricedGyms || a.place.city.localeCompare(b.place.city) || a.place.slug.localeCompare(b.place.slug));
 
-  const freeTrialGyms = live.filter((g) => trialPrice(g) === 0).sort(byNameSlug).slice(0, LIST_LIMIT);
+  const freeTrialGyms = live.filter(isFreeTrial).sort(byNameSlug).slice(0, LIST_LIMIT);
   const monthlyGyms = live.filter((g) => monthlyPrice(g) != null)
     .sort((a, b) => (monthlyPrice(a) ?? 0) - (monthlyPrice(b) ?? 0) || byNameSlug(a, b))
     .slice(0, LIST_LIMIT);

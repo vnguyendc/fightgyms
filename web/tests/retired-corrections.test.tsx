@@ -43,7 +43,7 @@ test("gym profile retains the claim entry point and removes the correction form 
       const table = u.pathname.split("/").at(-1);
       if (table === "gym_cards") return Response.json(u.searchParams.has("slug") ? gym : [gym]);
       if (table === "gyms") return Response.json({ description: null, phone: null });
-      if (table === "places") return Response.json(null);
+      if (table === "places") return Response.json(u.searchParams.get("slug")?.startsWith("eq.") ? null : []);
       return Response.json([]);
     });
     const { default: Profile } = await import("../src/app/gym/[slug]/page");

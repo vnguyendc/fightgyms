@@ -256,6 +256,10 @@ export default async function MuayThaiCostGuide() {
           Before you sign, confirm the monthly amount, whether it is unlimited or a class pack, the contract length, cancellation terms, and any extra fees.
           The prices on this page are a starting comparison, not a membership offer.
         </p>
+        <p className="mt-3 text-muted">
+          To see which listed gyms currently publish a free trial or a paid intro,{" "}
+          <Link href="/guides/free-trial-gyms" className="text-ink underline hover:text-accent">browse free trial classes by state</Link>.
+        </p>
       </section>
 
       <section className="mt-10 max-w-3xl">

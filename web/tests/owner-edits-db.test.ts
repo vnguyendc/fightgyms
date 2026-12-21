@@ -47,7 +47,7 @@ test("0007 publishes bounded owner edits, keeps price history and deterministic 
     t.mock.method(globalThis, "fetch", async (input: string | URL | Request) => {
       const url = new URL(String(input instanceof Request ? input.url : input));
       const table = url.pathname.split("/").at(-1)!;
-      const single = table === "gyms" || (table === "gym_cards" && url.searchParams.has("slug")) || table === "places";
+      const single = table === "gyms" || (table === "gym_cards" && url.searchParams.has("slug")) || (table === "places" && url.searchParams.get("slug")?.startsWith("eq."));
       let rows: unknown[];
       if (table === "gym_cards") rows = (await as(db, "anon", null, "select * from gym_cards where id=$1", [gym])).rows;
       else if (table === "gyms") rows = (await as(db, "anon", null, "select description, phone, affiliation, founded_year, owner_updated_at from gyms where id=$1", [gym])).rows;

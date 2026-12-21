@@ -30,7 +30,7 @@ try {
     server.once("error", error => { clearTimeout(timeout); reject(error); });
     server.once("exit", () => { clearTimeout(timeout); reject(new Error(`Server exited early: ${logs}`)); });
   });
-  for (const path of ["/", "/gyms", "/gyms/all", "/events", "/guides/muay-thai-cost", "/claim?gym=sample-siam-strike-arlington-va", "/search?q=arlington"]) {
+  for (const path of ["/", "/gyms", "/gyms/all", "/events", "/guides/muay-thai-cost", "/guides/free-trial-gyms", "/claim?gym=sample-siam-strike-arlington-va", "/search?q=arlington"]) {
     const { status, html } = await request(path);
     assert.equal(status, 200, path);
     assert.match(html, /<meta name="robots" content="noindex, nofollow"/);
