@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { isStateHub, parseStateSlug, statePath } from "../src/lib/site";
-import { gymsInState, placesInState, stateListingDescription, stateListingSummary, stateNav } from "../src/lib/states";
+import { gymsInState, placesInState, stateFaqs, stateListingDescription, stateListingSummary, stateNav } from "../src/lib/states";
 import { gym, place } from "./fixtures";
 
 const alexandria = { ...place, id: "alex", slug: "alexandria-va", city: "Alexandria" };
@@ -47,4 +47,28 @@ test("state listing copy counts listed gyms and names guide cities without inven
   assert.match(stateListingDescription("NY", [brooklyn, queens], gyms), /Neighborhood guides cover Brooklyn and Long Island City/);
   assert.equal(stateListingDescription("VA", [place, alexandria], [gym, { ...gym, id: "a2", slug: "a2", place_slug: "alexandria-va" }]),
     "2 Muay Thai and kickboxing gyms are listed across 2 cities in Virginia. Neighborhood guides cover Arlington and Alexandria.");
+});
+
+test("state faqs use only listed counts, prices and tags", () => {
+  const alpha = { ...gym, slug: "alpha", name: "Alpha", monthly_cents: 12000, drop_in_cents: null, trial_cents: 0, tags: ["beginner_friendly" as const] };
+  const beta = { ...gym, id: "b", slug: "beta", name: "Beta", place_slug: "alexandria-va", city: "Alexandria", monthly_cents: 18000, drop_in_cents: 2500, trial_cents: 2000, tags: ["fighter_gym" as const] };
+  const bareRow = { ...gym, id: "bare", slug: "bare", name: "Bare", monthly_cents: null, drop_in_cents: null, trial_cents: null, tags: [] as typeof gym.tags };
+  const faqs = stateFaqs("VA", [place, alexandria], [alpha, beta, bareRow]);
+  assert.equal(faqs[0].answer, "3 Muay Thai and kickboxing gyms are listed across 2 cities in Virginia.");
+  const prices = faqs.find((faq) => faq.question.startsWith("What prices"));
+  assert.match(prices?.answer ?? "", /2 list a monthly price from \$120 to \$180/);
+  assert.match(prices?.answer ?? "", /1 lists a drop-in price of \$25/);
+  assert.match(prices?.answer ?? "", /1 lists a trial price of \$20/);
+  assert.match(prices?.answer ?? "", /1 has no price listed/);
+  assert.equal(faqs.find((faq) => faq.question.includes("free trial"))?.answer, "1 of 3 lists a free trial.");
+  assert.match(faqs.find((faq) => faq.question.includes("beginner"))?.answer ?? "", /1 of 3 is tagged beginner friendly/);
+  assert.match(faqs.find((faq) => faq.question.includes("fight team"))?.answer ?? "", /1 of 3 is tagged as a fight team/);
+  assert.equal(stateFaqs("VA", [place], []).length, 0);
+  assert.deepEqual(stateFaqs("VA", [place], [bareRow]).map((faq) => faq.question), ["How many Muay Thai and kickboxing gyms are listed in Virginia?"]);
+  const monthlyOnly = stateFaqs("VA", [place, alexandria], [
+    { ...bareRow, monthly_cents: 15000 },
+    { ...bareRow, id: "b2", slug: "b2", place_slug: "alexandria-va", monthly_cents: 15000 },
+  ]);
+  assert.match(monthlyOnly.find((faq) => faq.question.startsWith("What prices"))?.answer ?? "", /2 list a monthly price of \$150/);
+  assert.equal(monthlyOnly.some((faq) => /free trial|beginner|fight team|drop-in/.test(faq.question + faq.answer)), false);
 });

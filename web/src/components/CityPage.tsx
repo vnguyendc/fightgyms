@@ -1,36 +1,12 @@
 import Link from "next/link";
+import FactsGrid from "@/components/FactsGrid";
 import GymList from "@/components/GymList";
-import { miles, money } from "@/lib/format";
-import { NEARBY_RADIUS_MI, byListing, cityComparison, cityFacts, cityFaqs, coverage, coverageLine, featuredToday, isFeatured, listingSummary, type MoneyRange, type NearbyPlace } from "@/lib/geo";
+import { miles } from "@/lib/format";
+import { NEARBY_RADIUS_MI, byListing, cityComparison, cityFacts, cityFaqs, coverage, coverageLine, featuredToday, isFeatured, listingSummary, type NearbyPlace } from "@/lib/geo";
 import { SITE, breadcrumbJsonLd, cityPath, distinctStyles, jsonLd as serializeJsonLd, statePath } from "@/lib/site";
 import { CITY_GUIDES, type CityGuide } from "@/lib/city-guides";
 import { stateName } from "@/lib/format";
 import { STYLE_LABEL, type GymCard as GymCardT, type Place, type Style } from "@/lib/types";
-
-function priceSpan(range: MoneyRange): string {
-  return range.min === range.max ? money(range.min) : `${money(range.min)}–${money(range.max)}`;
-}
-
-function CityFacts({ facts }: { facts: ReturnType<typeof cityFacts> }) {
-  const rows: { label: string; value: string }[] = [];
-  if (facts.monthly) rows.push({ label: "Monthly", value: `${priceSpan(facts.monthly)} · ${facts.monthly.count} listed` });
-  if (facts.dropIn) rows.push({ label: "Drop-in", value: `${priceSpan(facts.dropIn)} · ${facts.dropIn.count} listed` });
-  if (facts.trial) rows.push({ label: "Trial", value: `${priceSpan(facts.trial)} · ${facts.trial.count} listed` });
-  if (facts.freeTrial) rows.push({ label: "Free trial", value: `${facts.freeTrial} listed` });
-  if (facts.beginner) rows.push({ label: "Beginner friendly", value: String(facts.beginner) });
-  if (facts.fightTeam) rows.push({ label: "Fight team", value: String(facts.fightTeam) });
-  if (!rows.length) return null;
-  return (
-    <dl className="mt-4 grid max-w-3xl gap-3 sm:grid-cols-2 lg:grid-cols-3 text-sm">
-      {rows.map((row) => (
-        <div key={row.label} className="rounded-lg border border-line px-3 py-2">
-          <dt className="text-muted">{row.label}</dt>
-          <dd>{row.value}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
 
 function NearbyCities({ city, nearby }: { city: string; nearby: NearbyPlace[] }) {
   const isolated = nearby.some((n) => n.distanceMi > NEARBY_RADIUS_MI);
@@ -139,7 +115,7 @@ export default function CityPage({ place, gyms, style, nearby = [], cityGyms = g
       </h1>
       {gyms.length > 0 && <p className="mt-3 max-w-2xl">{listingSummary(label, place, gyms)}</p>}
       {comparison && <p className="mt-2 max-w-2xl text-sm">{comparison}</p>}
-      <CityFacts facts={facts} />
+      <FactsGrid facts={facts} />
       <p className="mt-2 text-muted max-w-2xl text-sm">
         {coverageLine(coverage(gyms))} · {featuredCount ? "featured listings first, then most complete" : "most complete listings first"}. Check with the gym for current classes, prices and trial availability.
       </p>
@@ -198,6 +174,10 @@ export default function CityPage({ place, gyms, style, nearby = [], cityGyms = g
       )}
 
       {nearby.length > 0 && <NearbyCities city={place.city} nearby={nearby} />}
+      <nav className="mt-10 flex flex-wrap gap-2 text-sm text-muted" aria-label="Guides">
+        <Link href="/guides/muay-thai-cost" className="rounded-full border border-line px-3 py-1 hover:border-accent hover:text-ink">Muay Thai &amp; kickboxing cost guide</Link>
+        <Link href="/guides/free-trial-gyms" className="rounded-full border border-line px-3 py-1 hover:border-accent hover:text-ink">Free &amp; intro trial gyms</Link>
+      </nav>
       <p className="mt-10 text-sm text-muted">Gym missing? <Link href="/claim#submit" className="underline">Submit it.</Link></p>
     </div>
   );

@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { existsSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import CityPage from "../src/components/CityPage";
+import StatePage from "../src/components/StatePage";
 import SiteJsonLd from "../src/components/SiteJsonLd";
 import GymCard from "../src/components/GymCard";
 import SiteSearch from "../src/components/SiteSearch";
@@ -38,6 +39,35 @@ test("city structured data cannot break out of a script; card UI does not republ
   assert.doesNotMatch(renderToStaticMarkup(<GymCard gym={gym} />), /★|reviews/);
   assert.match(html, /href="\/gym\/test-gym"/);
   assert.doesNotMatch(html, /href="\/gyms\/va\/arlington\/(muay-thai|kickboxing)"/, "a chip must not link a discipline page identical to this one");
+  assert.match(html, /href="\/guides\/muay-thai-cost"[^>]*>Muay Thai &amp; kickboxing cost guide</);
+  assert.match(html, /href="\/guides\/free-trial-gyms"[^>]*>Free &amp; intro trial gyms</);
+});
+
+test("state hubs show listed facts, matching faqs, and editorial guide links", () => {
+  const alexandria = { ...place, id: "alex", slug: "alexandria-va", city: "Alexandria" };
+  const priced = { ...gym, monthly_cents: 15000, drop_in_cents: 2500, trial_cents: 0, tags: ["beginner_friendly" as const] };
+  const alexGym = { ...gym, id: "alex-gym", slug: "alex-gym", name: "Alex Gym", place_slug: "alexandria-va", city: "Alexandria", monthly_cents: 12000, drop_in_cents: null, trial_cents: null, tags: ["fighter_gym" as const] };
+  const html = renderToStaticMarkup(<StatePage state="VA" places={[place, alexandria]} gyms={[priced, alexGym]} />);
+  const blocks = [...html.matchAll(/type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+  assert.deepEqual(blocks.map((b: { "@type": string }) => b["@type"]), ["CollectionPage", "BreadcrumbList", "FAQPage"]);
+  assert.equal(blocks[2].mainEntity.length, 5);
+  assert.match(html, /Monthly/);
+  assert.match(html, /\$120–\$150 · 2 listed/);
+  assert.match(html, /Drop-in/);
+  assert.match(html, /Free trial/);
+  assert.match(html, /Beginner friendly/);
+  assert.match(html, /Fight team/);
+  assert.match(html, /Questions about gyms in Virginia/);
+  assert.match(html, /2 Muay Thai and kickboxing gyms are listed across 2 cities in Virginia/);
+  assert.match(html, /href="\/guides\/muay-thai-cost"/);
+  assert.match(html, /href="\/guides\/free-trial-gyms"/);
+  assert.match(html, /href="\/guides"/);
+  const bare = { ...gym, trial_cents: null, drop_in_cents: null, monthly_cents: null, tags: [] as typeof gym.tags };
+  const thin = renderToStaticMarkup(<StatePage state="VA" places={[place, alexandria]} gyms={[bare, { ...bare, id: "a2", slug: "a2", place_slug: "alexandria-va" }]} />);
+  const thinBlocks = [...thin.matchAll(/type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+  assert.deepEqual(thinBlocks.map((b: { "@type": string }) => b["@type"]), ["CollectionPage", "BreadcrumbList", "FAQPage"]);
+  assert.equal(thinBlocks[2].mainEntity.length, 1);
+  assert.doesNotMatch(thin, /Monthly|Drop-in|Free trial|Beginner friendly|Fight team|What prices|free trial|beginner-friendly|fight team/);
 });
 
 test("route failures have an explicit retry state without exposing backend errors", async () => {
