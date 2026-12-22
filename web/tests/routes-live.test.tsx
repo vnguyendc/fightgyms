@@ -428,6 +428,10 @@ test("multi-city state hubs list cities, guides and gyms; DC redirects; unknown 
   assert.equal(blocks[1]["@type"], "BreadcrumbList");
   assert.deepEqual(blocks[1].itemListElement.map((i: { name: string; item: string }) => [i.name, i.item]),
     [["Home", "https://findfightgyms.com/"], ["Gyms", "https://findfightgyms.com/gyms"], ["Virginia", "https://findfightgyms.com/gyms/va"]]);
+  assert.equal(blocks[2]["@type"], "FAQPage");
+  assert.match(html, /href="\/guides\/muay-thai-cost"/);
+  assert.match(html, /href="\/guides\/free-trial-gyms"/);
+  assert.match(html, /Questions about gyms in Virginia/);
 
   await assert.rejects(() => stateHub.generateMetadata(dcStateProps), redirectsToDc);
   await assert.rejects(() => stateHub.default(dcStateProps), redirectsToDc);
