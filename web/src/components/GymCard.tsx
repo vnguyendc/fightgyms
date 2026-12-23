@@ -37,13 +37,13 @@ export function orderedTags(tags: Tag[]): Tag[] {
   return [...tags].sort((a, b) => Number(b === "beginner_friendly") - Number(a === "beginner_friendly"));
 }
 
-export default function GymCard({ gym, rank, distanceMi, today }: { gym: GymCardT; rank?: number; distanceMi?: number | null; today?: string }) {
+export default function GymCard({ gym, rank, distanceMi, today, preview = false }: { gym: GymCardT; rank?: number; distanceMi?: number | null; today?: string; preview?: boolean }) {
   const cost = costLine(gym);
-  return (
-    <Link
-      href={`/gym/${gym.slug}`}
-      className="block overflow-hidden rounded-xl border border-line bg-panel hover:border-accent/70 transition-colors"
-    >
+  const className = preview
+    ? "block overflow-hidden rounded-xl border border-line bg-panel"
+    : "block overflow-hidden rounded-xl border border-line bg-panel hover:border-accent/70 transition-colors";
+  const body = (
+    <>
       <div className="relative aspect-video border-b border-line bg-bg">
         {gym.photo_path ? (
           <GymPhoto path={gym.photo_path} alt={gym.name} sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" />
@@ -82,6 +82,12 @@ export default function GymCard({ gym, rank, distanceMi, today }: { gym: GymCard
           <FighterBadge active={gym.active_fighters} pro={gym.pro_fighters} />
         </div>
       </div>
+    </>
+  );
+  if (preview) return <div className={className}>{body}</div>;
+  return (
+    <Link href={`/gym/${gym.slug}`} className={className}>
+      {body}
     </Link>
   );
 }
