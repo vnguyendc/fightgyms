@@ -9,6 +9,23 @@ export function salesEmail(value = process.env.NEXT_PUBLIC_SALES_EMAIL): string 
   return email.length <= 254 && EMAIL.test(email) ? email : null;
 }
 
+export const FOUNDING_MAIL_SUBJECT = "Founding featured listing";
+export const FOUNDING_MAIL_BODY = [
+  "Hi,",
+  "",
+  "I would like a founding featured listing.",
+  "",
+  "Gym name:",
+  "City/State:",
+  "Listing URL (if known):",
+  "",
+].join("\n");
+
+/** Mailto with a short reply template so an owner can answer in a few seconds. */
+export function foundingMailto(email: string): string {
+  return `mailto:${email}?subject=${encodeURIComponent(FOUNDING_MAIL_SUBJECT)}&body=${encodeURIComponent(FOUNDING_MAIL_BODY)}`;
+}
+
 /** Stripe Checkout / Payment Link only. Anything else is hidden rather than rendered. */
 export function salesPaymentLink(value = process.env.NEXT_PUBLIC_STRIPE_PAYMENT_LINK): string | null {
   const raw = value?.trim() ?? "";
