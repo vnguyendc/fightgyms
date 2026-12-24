@@ -9,7 +9,7 @@ export async function generateMetadata() {
   return pageMetadata(
     "/guides",
     "Guides",
-    `Practical guides to Muay Thai and kickboxing gyms listed on ${SITE.name}, including published class and membership prices and free or paid intro trials.`,
+    `Practical guides to Muay Thai and kickboxing gyms listed on ${SITE.name}, including published class and membership prices, free or paid intro trials, and beginner-friendly gyms.`,
     gyms.length > 0,
   );
 }
@@ -25,6 +25,11 @@ const GUIDES = [
     title: "Free trial classes",
     blurb: "Listed gyms that publish a free trial or a paid intro, grouped by state, with links to each gym and city page.",
   },
+  {
+    href: "/guides/beginner-muay-thai-gyms",
+    title: "Beginner-friendly gyms",
+    blurb: "Listed gyms tagged beginner-friendly, grouped by state, with trial offers, prices, and links to each gym and city page.",
+  },
 ] as const;
 
 export default async function GuidesIndex() {
@@ -35,7 +40,7 @@ export default async function GuidesIndex() {
     "@type": "CollectionPage",
     name: `${SITE.name} guides`,
     url: `${SITE.url}/guides`,
-    description: `Practical guides to Muay Thai and kickboxing gyms listed on ${SITE.name}, including published prices and trial classes.`,
+    description: `Practical guides to Muay Thai and kickboxing gyms listed on ${SITE.name}, including published prices, trial classes, and beginner-friendly gyms.`,
     mainEntity: {
       "@type": "ItemList",
       name: "Guides",

@@ -259,6 +259,9 @@ export default async function MuayThaiCostGuide() {
         <p className="mt-3 text-muted">
           To see which listed gyms currently publish a free trial or a paid intro,{" "}
           <Link href="/guides/free-trial-gyms" className="text-ink underline hover:text-accent">browse free trial classes by state</Link>.
+          {" "}
+          For gyms tagged beginner-friendly,{" "}
+          <Link href="/guides/beginner-muay-thai-gyms" className="text-ink underline hover:text-accent">browse beginner-friendly gyms by state</Link>.
         </p>
       </section>
 

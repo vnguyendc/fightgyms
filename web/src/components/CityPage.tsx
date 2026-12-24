@@ -177,6 +177,7 @@ export default function CityPage({ place, gyms, style, nearby = [], cityGyms = g
       <nav className="mt-10 flex flex-wrap gap-2 text-sm text-muted" aria-label="Guides">
         <Link href="/guides/muay-thai-cost" className="rounded-full border border-line px-3 py-1 hover:border-accent hover:text-ink">Muay Thai &amp; kickboxing cost guide</Link>
         <Link href="/guides/free-trial-gyms" className="rounded-full border border-line px-3 py-1 hover:border-accent hover:text-ink">Free &amp; intro trial gyms</Link>
+        <Link href="/guides/beginner-muay-thai-gyms" className="rounded-full border border-line px-3 py-1 hover:border-accent hover:text-ink">Beginner-friendly gyms</Link>
       </nav>
       <p className="mt-10 text-sm text-muted">Gym missing? <Link href="/claim#submit" className="underline">Submit it.</Link></p>
     </div>
