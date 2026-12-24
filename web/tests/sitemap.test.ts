@@ -12,6 +12,7 @@ test("sitemap publishes only populated public city paths and discipline paths th
     "https://findfightgyms.com", "https://findfightgyms.com/gyms",
     "https://findfightgyms.com/guides", "https://findfightgyms.com/guides/muay-thai-cost",
     "https://findfightgyms.com/guides/free-trial-gyms",
+    "https://findfightgyms.com/guides/beginner-muay-thai-gyms",
     "https://findfightgyms.com/gyms/va/arlington", "https://findfightgyms.com/gyms/va/arlington/kickboxing",
     "https://findfightgyms.com/gym/test-gym", "https://findfightgyms.com/gym/both",
     "https://findfightgyms.com/for-gyms", "https://findfightgyms.com/for-gyms/badge",
@@ -20,7 +21,7 @@ test("sitemap publishes only populated public city paths and discipline paths th
   assert.deepEqual(site.directorySitemap(places, [], true, false), []);
   assert.ok(site.directorySitemap(places, gyms, true, true).some(e => e.url.endsWith("/events")));
   assert.deepEqual(site.directorySitemap([], [], true, true).map(e => e.url), ["https://findfightgyms.com/events"]);
-  assert.deepEqual(site.directorySitemap([], [gym], true, false).map(e => e.url), ["https://findfightgyms.com", "https://findfightgyms.com/guides", "https://findfightgyms.com/guides/muay-thai-cost", "https://findfightgyms.com/guides/free-trial-gyms", "https://findfightgyms.com/gym/test-gym", "https://findfightgyms.com/for-gyms", "https://findfightgyms.com/for-gyms/badge"]);
+  assert.deepEqual(site.directorySitemap([], [gym], true, false).map(e => e.url), ["https://findfightgyms.com", "https://findfightgyms.com/guides", "https://findfightgyms.com/guides/muay-thai-cost", "https://findfightgyms.com/guides/free-trial-gyms", "https://findfightgyms.com/guides/beginner-muay-thai-gyms", "https://findfightgyms.com/gym/test-gym", "https://findfightgyms.com/for-gyms", "https://findfightgyms.com/for-gyms/badge"]);
   assert.deepEqual(site.directorySitemap(places, [{ ...gym, slug: "sample-misflagged" }], true, false), []);
   assert.ok(!urls.some(url => url.includes("/gyms/all")));
   const many = Array.from({ length: 31 }, (_, i) => ({ ...gym, slug: `gym-${i}` }));
@@ -44,6 +45,7 @@ test("sitemap includes indexable multi-city state hubs and omits single-city /gy
   assert.ok(!urls.includes("https://findfightgyms.com/gyms/dc"));
   assert.ok(urls.includes("https://findfightgyms.com/gyms/dc/washington"));
   assert.ok(urls.includes("https://findfightgyms.com/guides/free-trial-gyms"));
+  assert.ok(urls.includes("https://findfightgyms.com/guides/beginner-muay-thai-gyms"));
   const hub = entries.find((e) => e.url.endsWith("/gyms/va"));
   assert.equal(hub?.lastModified, "2026-10-04");
   assert.equal(hub?.changeFrequency, "weekly");

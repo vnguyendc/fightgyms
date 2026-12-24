@@ -204,6 +204,9 @@ export default async function FreeTrialGymsGuide() {
         <p className="mt-3 text-muted">
           A free or paid intro is only the first visit. Monthly membership, drop-in, and contract terms decide what training costs after that.{" "}
           <Link href="/guides/muay-thai-cost" className="text-ink underline hover:text-accent">See published Muay Thai and kickboxing prices</Link>.
+          {" "}
+          For gyms tagged beginner-friendly,{" "}
+          <Link href="/guides/beginner-muay-thai-gyms" className="text-ink underline hover:text-accent">browse beginner-friendly gyms by state</Link>.
         </p>
       </section>
 

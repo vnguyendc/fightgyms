@@ -51,6 +51,8 @@ a gym owner presses **Get featured** on a gym page, pays a stripe checkout subsc
 | `/gyms` | all cities by state |
 | `/guides` | guides index |
 | `/guides/muay-thai-cost` | live Muay Thai and kickboxing pricing guide from published directory prices |
+| `/guides/free-trial-gyms` | live free-trial and paid-intro gym lists grouped by state |
+| `/guides/beginner-muay-thai-gyms` | live beginner-friendly gym lists grouped by state |
 | `/gyms/[state]/[city]` | city listing, sorted by gym name then slug |
 | `/gyms/[state]/[city]/[style]` | discipline filter (muay-thai, kickboxing; others gated by `LIVE_STYLES`) |
 | `/gym/[slug]` | profile: photos, prices w/ verification tier, schedule, coaches, fight team, social links, JSON-LD |
