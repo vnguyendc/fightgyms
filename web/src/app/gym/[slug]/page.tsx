@@ -8,7 +8,9 @@ import OutboundLink from "@/components/OutboundLink";
 import { getAllGyms, getGym, getPlace, getPlaces } from "@/lib/data";
 import { DOW, cleanPriceNote, fmtTime, fullAddress, miles, money, photoUrl, scheduleParts, stateName } from "@/lib/format";
 import { checkoutConfig } from "@/lib/featured";
-import { featuredToday, isFeatured, sameCityGyms } from "@/lib/geo";
+import { featuredToday, isFeatured, nearbyGymsForPage } from "@/lib/geo";
+import { gymJsonLd, PRICE_LABEL } from "@/lib/gym-jsonld";
+import { gymStatePriceLines } from "@/lib/pricing-stats";
 import { featuredPriceLabel } from "@/lib/stripe";
 import { SITE, breadcrumbJsonLd, cityPath, distinctStyleListing, gymBreadcrumbTrail, isStateHub, jsonLd as serializeJsonLd, gymIndexable, pageMetadata, runtimePolicy, safeExternalUrl, statePath } from "@/lib/site";
 import { LIVE_STYLES, SOCIAL_LABEL, STYLE_LABEL, TAG_LABEL, type Price } from "@/lib/types";
@@ -34,15 +36,6 @@ export async function generateMetadata({ params }: PageProps<"/gym/[slug]">): Pr
   const image = { url: new URL(photoUrl(photo.storage_path), SITE.url).href, width: photo.width ?? undefined, height: photo.height ?? undefined, alt: photo.alt ?? g.name };
   return { ...meta, openGraph: { ...meta.openGraph, images: [image] } };
 }
-
-const PRICE_LABEL: Record<Price["kind"], string> = {
-  drop_in: "Drop-in class",
-  monthly: "Monthly membership",
-  fighter: "Fight team rate",
-  trial: "Intro / trial",
-  private: "Private session",
-  class_pack: "Class pack",
-};
 
 const VERIFIED_LABEL: Record<string, string> = {
   manual: "manually checked",
@@ -76,25 +69,17 @@ export default async function GymPage({ params }: PageProps<"/gym/[slug]">) {
   const trial = g.trial_cents ?? headline.find((p) => p.kind === "trial")?.amount_cents ?? null;
   const fromWebsite = g.prices.some((p) => p.verified_by === "website") || g.photos.some((p) => p.credit === "website");
   const trust = [fromWebsite ? "Listed from the gym\u2019s website" : null, lastVerified ? `prices last verified ${lastVerified}` : null].filter(Boolean).join(" · ");
-  const cityMates = sameCityGyms(g, all);
+  const nearby = nearbyGymsForPage(g, all);
   const cityName = g.city ?? place?.city;
+  const nearbyCrossCity = nearby.some((row) => !row.sameCity);
+  const nearbyHeading = nearbyCrossCity
+    ? (cityName ? `Nearby gyms near ${cityName}` : "Nearby gyms")
+    : (cityName ? `Nearby gyms in ${cityName}` : "Nearby gyms");
+  const statePriceLines = gymStatePriceLines(g, all, places);
   const featuredNow = isFeatured(g, featuredToday());
   const checkout = live && !g.is_sample && !featuredNow && !!checkoutConfig();
   const priceLabel = checkout ? await featuredPriceLabel() : null;
-
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": ["SportsActivityLocation", "LocalBusiness"],
-    name: g.name,
-    image: g.photos.length ? g.photos.map((p) => new URL(photoUrl(p.storage_path), SITE.url).href) : undefined,
-    url: `${SITE.url}/gym/${g.slug}`,
-    sameAs: sameAs.length ? sameAs : undefined,
-    mainEntityOfPage: `${SITE.url}/gym/${g.slug}`,
-    telephone: g.phone ?? undefined,
-    address: g.address ? { "@type": "PostalAddress", streetAddress: g.address, addressLocality: g.city, addressRegion: g.state } : undefined,
-    geo: g.lat != null && g.lng != null ? { "@type": "GeoCoordinates", latitude: g.lat, longitude: g.lng } : undefined,
-    priceRange: trial != null ? `${money(trial)} trial` : g.drop_in_cents != null ? `${money(g.drop_in_cents)} drop-in` : undefined,
-  };
+  const jsonLd = gymJsonLd(g, { siteUrl: SITE.url, sameAs, trial });
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
@@ -182,6 +167,12 @@ export default async function GymPage({ params }: PageProps<"/gym/[slug]">) {
                 </tbody>
               </table>
             )}
+            {statePriceLines.map((line) => (
+              <p key={line.kind} className="mt-2 text-xs text-muted">
+                {line.text}{" "}
+                <Link href="/guides/muay-thai-cost" className="underline hover:text-ink">Compare published prices</Link>
+              </p>
+            ))}
           </section>
 
           {/* schedule */}
@@ -332,16 +323,29 @@ export default async function GymPage({ params }: PageProps<"/gym/[slug]">) {
               ))}
             </div>
           )}
+          <div className="rounded-xl border border-line p-4 text-sm">
+            <div className="font-medium">Guides</div>
+            <Link href="/guides/muay-thai-cost" className="mt-2 block underline">
+              {g.state ? `Compare ${stateName(g.state)} & regional prices` : "Muay Thai & kickboxing pricing"}
+            </Link>
+            <Link href="/guides/free-trial-gyms" className="mt-2 block underline">Free trial & paid intro gyms</Link>
+            <Link href="/guides/beginner-muay-thai-gyms" className="mt-2 block underline">Beginner-friendly gyms</Link>
+            <Link href="/guides" className="mt-2 block underline">All guides</Link>
+          </div>
         </aside>
       </div>
-      {cityMates.length > 0 && cityName && (
+      {nearby.length > 0 && (
         <section className="mt-12 max-w-3xl">
-          <h2 className="text-xl font-semibold">Nearby gyms in {cityName}</h2>
+          <h2 className="text-xl font-semibold">{nearbyHeading}</h2>
           <ul className="mt-3 space-y-2 text-sm">
-            {cityMates.map(({ gym: n, distanceMi }) => (
+            {nearby.map(({ gym: n, distanceMi, sameCity }) => (
               <li key={n.slug} className="flex justify-between gap-3">
                 <Link href={`/gym/${n.slug}`} className="underline hover:text-accent">{n.name}</Link>
-                {distanceMi != null && <span className="text-muted whitespace-nowrap">{miles(distanceMi)}</span>}
+                {distanceMi != null && (
+                  <span className="text-muted whitespace-nowrap">
+                    {!sameCity && n.city && n.state ? `${n.city}, ${n.state} · ${miles(distanceMi)}` : miles(distanceMi)}
+                  </span>
+                )}
               </li>
             ))}
           </ul>

@@ -64,6 +64,63 @@ function dropInPrice(g: Pick<GymCard, "drop_in_cents">): number | null {
   return finite(g.drop_in_cents) && g.drop_in_cents > 0 ? g.drop_in_cents : null;
 }
 
+const STATE_PRICE_MIN_GYMS = 3;
+
+export type GymStatePriceLine = {
+  kind: "monthly" | "drop_in";
+  state: string;
+  name: string;
+  median: number;
+  count: number;
+  text: string;
+};
+
+function gymStateCode(gym: Pick<GymCard, "state" | "place_slug">, places: Place[]): string | null {
+  if (gym.state) return gym.state;
+  return gym.place_slug ? places.find((p) => p.slug === gym.place_slug)?.state ?? null : null;
+}
+
+function statePriceLine(
+  kind: "monthly" | "drop_in",
+  stats: MoneyStats,
+  state: string,
+): GymStatePriceLine | null {
+  if (stats.count < STATE_PRICE_MIN_GYMS || stats.median == null || !Number.isFinite(stats.median)) return null;
+  const name = stateName(state);
+  const amount = money(stats.median);
+  if (!amount || amount === "—" || /NaN|undefined|Infinity/.test(amount)) return null;
+  const text = kind === "monthly"
+    ? `Published ${name} median: ${amount}/mo across ${stats.count} gyms that publish monthly pricing.`
+    : `Published ${name} median: ${amount} drop-in across ${stats.count} gyms that publish drop-in pricing.`;
+  return { kind, state, name, median: stats.median, count: stats.count, text };
+}
+
+/**
+ * State median context for a priced gym page. Uses the same published-price buckets as the
+ * pricing guide. A line is omitted unless this gym publishes that price kind and the state
+ * has at least three public live gyms publishing it.
+ */
+export function gymStatePriceLines(
+  gym: Pick<GymCard, "state" | "place_slug" | "monthly_cents" | "drop_in_cents">,
+  gyms: GymCard[],
+  places: Place[],
+): GymStatePriceLine[] {
+  const state = gymStateCode(gym, places);
+  if (!state) return [];
+  const row = pricingGuide(gyms, places).states.find((s) => s.state === state);
+  if (!row) return [];
+  const lines: GymStatePriceLine[] = [];
+  if (monthlyPrice(gym) != null) {
+    const line = statePriceLine("monthly", row.monthly, state);
+    if (line) lines.push(line);
+  }
+  if (dropInPrice(gym) != null) {
+    const line = statePriceLine("drop_in", row.dropIn, state);
+    if (line) lines.push(line);
+  }
+  return lines;
+}
+
 /** Published trial amount, including a free trial as $0. Missing, negative, and non-finite values stay out. */
 export function publishedTrialCents(g: Pick<GymCard, "trial_cents">): number | null {
   return finite(g.trial_cents) && g.trial_cents >= 0 ? g.trial_cents : null;
