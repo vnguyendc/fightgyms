@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { money } from "../src/lib/format";
-import { pricingFaqs, pricingGuide, publicLiveGyms } from "../src/lib/pricing-stats";
+import { gymStatePriceLines, pricingFaqs, pricingGuide, publicLiveGyms } from "../src/lib/pricing-stats";
 import { cityPath, statePath } from "../src/lib/site";
 import type { GymCard, Place } from "../src/lib/types";
 import { gym, place } from "./fixtures";
@@ -140,6 +140,40 @@ test("free-trial and monthly lists cap at 16 and sort cleanly", () => {
   assert.equal(guide.monthlyGyms.length, 16);
   assert.deepEqual(guide.monthlyGyms.map((g) => g.monthly_cents), [...guide.monthlyGyms.map((g) => g.monthly_cents)].sort((a, b) => (a ?? 0) - (b ?? 0)));
   assert.equal(guide.monthlyGyms[0].monthly_cents, 20000 - 17 * 100);
+});
+
+test("state price lines need a published gym price and at least three state gyms of that kind", () => {
+  const vaGyms = [
+    card({ slug: "a", name: "A", monthly_cents: 12000, drop_in_cents: 2500, state: "VA" }),
+    card({ slug: "b", name: "B", monthly_cents: 16000, drop_in_cents: 3500, state: "VA" }),
+    card({ slug: "c", name: "C", monthly_cents: 20000, drop_in_cents: 3000, state: "VA" }),
+  ];
+  const origin = vaGyms[0];
+  const lines = gymStatePriceLines(origin, vaGyms, [place]);
+  assert.equal(lines.length, 2);
+  assert.equal(lines[0].kind, "monthly");
+  assert.equal(lines[0].median, 16000);
+  assert.equal(lines[0].count, 3);
+  assert.equal(lines[0].text, "Published Virginia median: $160/mo across 3 gyms that publish monthly pricing.");
+  assert.equal(lines[1].kind, "drop_in");
+  assert.equal(lines[1].median, 3000);
+  assert.equal(lines[1].text, "Published Virginia median: $30 drop-in across 3 gyms that publish drop-in pricing.");
+  assert.doesNotMatch(JSON.stringify(lines), /NaN|undefined|Infinity/);
+
+  const thin = gymStatePriceLines(origin, vaGyms.slice(0, 2), [place]);
+  assert.deepEqual(thin, []);
+
+  const unpriced = gymStatePriceLines({ ...origin, monthly_cents: null, drop_in_cents: null }, vaGyms, [place]);
+  assert.deepEqual(unpriced, []);
+
+  const zero = gymStatePriceLines({ ...origin, monthly_cents: 0, drop_in_cents: 0 }, vaGyms, [place]);
+  assert.deepEqual(zero, []);
+
+  const samplesDoNotCount = gymStatePriceLines(origin, [
+    ...vaGyms.slice(0, 2),
+    card({ slug: "sample-x", name: "Sample", is_sample: true, monthly_cents: 99900, drop_in_cents: 9900, state: "VA" }),
+  ], [place]);
+  assert.deepEqual(samplesDoNotCount, []);
 });
 
 test("FAQs quote the live medians and free-trial count", () => {

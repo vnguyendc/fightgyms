@@ -130,6 +130,39 @@ test("city facts, comparison and faqs use only listed prices and tags", () => {
   assert.deepEqual(geo.sameCityGyms(self, [self, mate, otherCity]).map((row) => row.gym.slug), ["mate"]);
 });
 
+test("nearby gyms for a profile keep same-city order, then fill from neighboring cities within 25 miles", () => {
+  const origin = { ...gym, slug: "self", name: "Self", lat: arlington.lat, lng: arlington.lng, is_sample: false };
+  const mateNear = { ...gym, slug: "mate-near", name: "Mate Near", lat: 38.882, lng: -77.091, is_sample: false };
+  const mateFar = { ...gym, slug: "mate-far", name: "Mate Far", lat: 38.90, lng: -77.10, is_sample: false };
+  const dcGym = { ...gym, slug: "dc-gym", name: "DC Gym", place_slug: "washington-dc", city: "Washington", state: "DC", lat: dc.lat, lng: dc.lng, is_sample: false };
+  const alex = { ...gym, slug: "alex-gym", name: "Alex Gym", place_slug: "alexandria-va", city: "Alexandria", state: "VA", lat: 38.8048, lng: -77.0469, is_sample: false };
+  const baltimore = { ...gym, slug: "bmore", name: "Baltimore Gym", place_slug: "baltimore-md", city: "Baltimore", state: "MD", lat: 39.2904, lng: -76.6122, is_sample: false };
+  const sample = { ...gym, slug: "sample-hidden", name: "Sample", is_sample: true, lat: 38.883, lng: -77.09 };
+  const bjj = { ...gym, slug: "bjj-only", name: "BJJ", styles: ["bjj" as const], lat: 38.883, lng: -77.09, is_sample: false };
+  const unlocatedMate = { ...gym, slug: "mate-unknown", name: "Unknown Mate", lat: null, lng: null, is_sample: false };
+
+  assert.deepEqual(geo.sameCityGyms(origin, [origin, mateFar, mateNear]).map((row) => row.gym.slug), ["mate-near", "mate-far"]);
+  const filled = geo.nearbyGymsForPage(origin, [origin, mateNear, dcGym, alex, baltimore, sample, bjj]);
+  assert.deepEqual(filled.map((row) => [row.gym.slug, row.sameCity]), [["mate-near", true], ["dc-gym", false], ["alex-gym", false]]);
+  assert.ok(filled[1].distanceMi != null && filled[1].distanceMi < filled[2].distanceMi!);
+  assert.ok(filled.every((row) => row.gym.slug !== "self" && row.gym.slug !== "sample-hidden" && row.gym.slug !== "bjj-only" && row.gym.slug !== "bmore"));
+
+  const manyMates = Array.from({ length: 6 }, (_, i) => ({
+    ...gym, slug: `mate-${i}`, name: `Mate ${i}`, lat: 38.882 + i * 0.001, lng: -77.091, is_sample: false,
+  }));
+  const capped = geo.nearbyGymsForPage(origin, [origin, ...manyMates, dcGym]);
+  assert.equal(capped.length, 5);
+  assert.ok(capped.every((row) => row.sameCity));
+  assert.deepEqual(capped.map((row) => row.gym.slug), geo.sameCityGyms(origin, [origin, ...manyMates], 5).map((row) => row.gym.slug));
+
+  const unlocatedOrigin = { ...origin, lat: null, lng: null };
+  assert.deepEqual(geo.nearbyGymsForPage(unlocatedOrigin, [unlocatedOrigin, unlocatedMate, dcGym]).map((row) => row.gym.slug), ["mate-unknown"]);
+
+  const sampleOrigin = { ...origin, slug: "sample-self", is_sample: true };
+  const sampleMate = { ...gym, slug: "sample-mate", name: "Sample Mate", is_sample: true, lat: 38.883, lng: -77.09 };
+  assert.deepEqual(geo.nearbyGymsForPage(sampleOrigin, [sampleOrigin, sampleMate, dcGym]).map((row) => row.gym.slug), ["sample-mate", "dc-gym"]);
+});
+
 test("nearby-or-nearest falls back to the closest listed cities when none are within the radius", () => {
   assert.equal(typeof geo.nearbyOrNearest, "function");
   const mk = (slug: string, lat: number, lng: number) => ({ ...place, slug, city: slug, lat, lng });

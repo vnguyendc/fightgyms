@@ -1,5 +1,5 @@
 import { money } from "./format";
-import type { GymCard, Place } from "./types";
+import { LIVE_STYLES, type GymCard, type Place } from "./types";
 
 type LatLng = { lat: number | null; lng: number | null };
 const EARTH_MI = 3958.8;
@@ -114,6 +114,34 @@ export function sameCityGyms(origin: GymCard, gyms: GymCard[], limit = 6): { gym
   if (!others.length) return [];
   if (origin.lat == null || origin.lng == null) return [...others].sort(byName).slice(0, limit).map((gym) => ({ gym, distanceMi: null }));
   return withDistances(others, { lat: origin.lat, lng: origin.lng }).slice(0, limit);
+}
+
+export const NEARBY_PAGE_LIMIT = 5;
+export type NearbyGymRow = { gym: GymCard; distanceMi: number | null; sameCity: boolean };
+
+function nearbyCandidate(origin: GymCard, g: GymCard): boolean {
+  if (g.slug === origin.slug) return false;
+  if (!g.styles.some((s) => LIVE_STYLES.includes(s))) return false;
+  if (!origin.is_sample && (g.is_sample !== false || g.slug.startsWith("sample-"))) return false;
+  return true;
+}
+
+/**
+ * Up to `limit` nearby gyms for a profile page. Same-city gyms keep the existing same-city order.
+ * Remaining slots fill with the nearest other located gyms in neighboring cities within 25 miles,
+ * but only when the current gym itself has coordinates.
+ */
+export function nearbyGymsForPage(origin: GymCard, gyms: GymCard[], limit = NEARBY_PAGE_LIMIT): NearbyGymRow[] {
+  const pool = gyms.filter((g) => nearbyCandidate(origin, g));
+  const same = sameCityGyms(origin, pool, limit).map((row) => ({ ...row, sameCity: true }));
+  if (same.length >= limit || !located(origin)) return same;
+  const taken = new Set(same.map((row) => row.gym.slug));
+  const neighbors = pool.filter((g) => !taken.has(g.slug) && g.place_slug !== origin.place_slug);
+  const fill = nearest(origin, neighbors)
+    .filter((x) => x.distanceMi <= NEARBY_RADIUS_MI)
+    .slice(0, limit - same.length)
+    .map(({ item, distanceMi }) => ({ gym: item, distanceMi, sameCity: false }));
+  return [...same, ...fill];
 }
 
 export function nearestPlace<T extends LatLng>(origin: { lat: number; lng: number }, places: T[]): T | null {

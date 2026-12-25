@@ -125,6 +125,13 @@ test("profiles use escaped, rating-free JSON-LD and preserve usable city links w
   assert.match(html, /What it costs[\s\S]*No prices listed yet/);
   assert.match(html, /href="\/gyms\/va\/arlington"/);
   assert.doesNotMatch(html, /href="\/gyms\/va\/arlington\/muay-thai"/, "discipline link falls back to the city page when that page would redirect");
+  assert.match(html, /href="\/guides\/muay-thai-cost"/);
+  assert.match(html, /href="\/guides\/free-trial-gyms"/);
+  assert.match(html, /href="\/guides\/beginner-muay-thai-gyms"/);
+  assert.match(html, /href="\/guides"/);
+  assert.equal(schema.address?.addressCountry, "US");
+  assert.deepEqual(schema.sport, ["Muay Thai"]);
+  assert.match(schema.description, /in Arlington, VA/);
 });
 
 test("profiles link scraped socials safely and declare them as sameAs", async t => {
@@ -307,6 +314,19 @@ test("profiles show what it costs, where the facts came from, and the nearest gy
   assert.match(html, /Nearby gyms in Arlington[\s\S]*href="\/gym\/near-gym"[\s\S]*mi</);
   const schema = JSON.parse(html.match(/type="application\/ld\+json">([\s\S]*?)<\/script>/)![1]);
   assert.equal(schema.priceRange, "$20 trial");
+  assert.deepEqual(schema.makesOffer, [{ "@type": "Offer", name: "Intro / trial", price: "20.00", priceCurrency: "USD", url: "https://findfightgyms.com/gym/test-gym" }]);
+});
+
+test("a single-gym town lists nearby gyms from neighboring cities", async t => {
+  const dcGym = { ...gym, id: "dc", slug: "dc-gym", name: "DC Gym", place_slug: "washington-dc", city: "Washington", state: "DC", lat: 38.9072, lng: -77.0369 };
+  t.mock.method(globalThis, "fetch", async (input: string | URL | Request) => {
+    const u = String(input instanceof Request ? input.url : input);
+    if (u.includes("/gym_cards")) return Response.json(u.includes("slug=eq.") ? gym : [gym, dcGym]);
+    return fixtureResponse(input);
+  });
+  const html = renderToStaticMarkup(await profile.default(gymProps));
+  assert.match(html, /Nearby gyms near Arlington[\s\S]*href="\/gym\/dc-gym"[\s\S]*Washington, DC · /);
+  assert.doesNotMatch(html, /Nearby gyms in Arlington/);
 });
 
 test("guides index and the live pricing guide are indexable, self-canonical, and quote directory prices", async (t) => {
