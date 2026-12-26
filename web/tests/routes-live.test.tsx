@@ -17,6 +17,7 @@ import * as guides from "../src/app/guides/page";
 import * as costGuide from "../src/app/guides/muay-thai-cost/page";
 import * as trialGuide from "../src/app/guides/free-trial-gyms/page";
 import * as beginnerGuide from "../src/app/guides/beginner-muay-thai-gyms/page";
+import * as womensGuide from "../src/app/guides/womens-muay-thai-gyms/page";
 import sitemap from "../src/app/sitemap";
 import robots from "../src/app/robots";
 import { gym, place } from "./fixtures";
@@ -73,6 +74,7 @@ test("populated routes have precise self canonicals and truthful metadata; empty
   assert.ok(urls.includes("https://findfightgyms.com/guides/muay-thai-cost"));
   assert.ok(urls.includes("https://findfightgyms.com/guides/free-trial-gyms"));
   assert.ok(urls.includes("https://findfightgyms.com/guides/beginner-muay-thai-gyms"));
+  assert.ok(urls.includes("https://findfightgyms.com/guides/womens-muay-thai-gyms"));
   assert.ok(!urls.some(url => url.includes("/gyms/all")));
   assert.ok(!urls.some(url => /kickboxing$|\/events$|\/claim$|\/search$/.test(url)));
   assert.equal(robots().sitemap, "https://findfightgyms.com/sitemap.xml");
@@ -85,7 +87,17 @@ test("populated routes have precise self canonicals and truthful metadata; empty
   assert.match(html, /href="\/gyms\/all"/);
   assert.match(html, /href="\/guides\/muay-thai-cost"/);
   assert.match(html, /Cities[\s\S]*href="\/gyms\/va\/arlington"[\s\S]*href="\/gym\/test-gym"/);
-  assert.match(renderToStaticMarkup(await cities.default()), /href="\/gyms\/all"/);
+  const gymsIndexHtml = renderToStaticMarkup(await cities.default());
+  assert.match(gymsIndexHtml, /href="\/gyms\/all"/);
+  assert.match(gymsIndexHtml, /href="\/guides\/muay-thai-cost"/);
+  assert.match(gymsIndexHtml, /href="\/guides\/free-trial-gyms"/);
+  assert.match(gymsIndexHtml, /href="\/guides\/beginner-muay-thai-gyms"/);
+  assert.match(gymsIndexHtml, /href="\/guides\/womens-muay-thai-gyms"/);
+  assert.match(gymsIndexHtml, /href="\/guides"/);
+  const gymsIndexLd = [...gymsIndexHtml.matchAll(/type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+  assert.deepEqual(gymsIndexLd.map((b: { "@type": string }) => b["@type"]), ["CollectionPage", "BreadcrumbList"]);
+  assert.equal(gymsIndexLd[0].mainEntity["@type"], "ItemList");
+  assert.deepEqual(gymsIndexLd[1].itemListElement.map((i: { name: string }) => i.name), ["Home", "Gyms by city"]);
   assert.deepEqual(await stateHub.generateStaticParams(), []);
   await assert.rejects(() => stateHub.generateMetadata(stateProps), redirectsToCity);
   await assert.rejects(() => stateHub.default(stateProps), redirectsToCity);
@@ -128,6 +140,7 @@ test("profiles use escaped, rating-free JSON-LD and preserve usable city links w
   assert.match(html, /href="\/guides\/muay-thai-cost"/);
   assert.match(html, /href="\/guides\/free-trial-gyms"/);
   assert.match(html, /href="\/guides\/beginner-muay-thai-gyms"/);
+  assert.match(html, /href="\/guides\/womens-muay-thai-gyms"/);
   assert.match(html, /href="\/guides"/);
   assert.equal(schema.address?.addressCountry, "US");
   assert.deepEqual(schema.sport, ["Muay Thai"]);
@@ -330,14 +343,14 @@ test("a single-gym town lists nearby gyms from neighboring cities", async t => {
 });
 
 test("guides index and the live pricing guide are indexable, self-canonical, and quote directory prices", async (t) => {
-  const priced = { ...gym, monthly_cents: 15000, drop_in_cents: 2500, trial_cents: 0, tags: ["beginner_friendly" as const] };
-  const mate = { ...priced, id: "mate", slug: "mate-gym", name: "Mate Gym", monthly_cents: 18000, drop_in_cents: 3000, trial_cents: 2000, tags: ["beginner_friendly" as const, "fighter_gym" as const] };
+  const priced = { ...gym, monthly_cents: 15000, drop_in_cents: 2500, trial_cents: 0, tags: ["beginner_friendly" as const, "womens" as const] };
+  const mate = { ...priced, id: "mate", slug: "mate-gym", name: "Mate Gym", monthly_cents: 18000, drop_in_cents: 3000, trial_cents: 2000, tags: ["beginner_friendly" as const, "fighter_gym" as const, "womens" as const] };
   t.mock.method(globalThis, "fetch", async (input: string | URL | Request) => {
     const url = new URL(input instanceof Request ? input.url : input);
     if (url.pathname.endsWith("/gym_cards")) return Response.json([priced, mate]);
     return fixtureResponse(input);
   });
-  for (const [route, path] of [[guides, "/guides"], [costGuide, "/guides/muay-thai-cost"], [trialGuide, "/guides/free-trial-gyms"], [beginnerGuide, "/guides/beginner-muay-thai-gyms"]] as const) {
+  for (const [route, path] of [[guides, "/guides"], [costGuide, "/guides/muay-thai-cost"], [trialGuide, "/guides/free-trial-gyms"], [beginnerGuide, "/guides/beginner-muay-thai-gyms"], [womensGuide, "/guides/womens-muay-thai-gyms"]] as const) {
     const metadata = await route.generateMetadata();
     assert.equal(metadata.alternates?.canonical, `https://findfightgyms.com${path}`);
     assert.deepEqual(metadata.robots, { index: true, follow: true });
@@ -347,9 +360,10 @@ test("guides index and the live pricing guide are indexable, self-canonical, and
   assert.match(indexHtml, /href="\/guides\/muay-thai-cost"/);
   assert.match(indexHtml, /href="\/guides\/free-trial-gyms"/);
   assert.match(indexHtml, /href="\/guides\/beginner-muay-thai-gyms"/);
+  assert.match(indexHtml, /href="\/guides\/womens-muay-thai-gyms"/);
   const indexLd = [...indexHtml.matchAll(/type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
   assert.equal(indexLd[0]["@type"], "CollectionPage");
-  assert.equal(indexLd[0].mainEntity.numberOfItems, 3);
+  assert.equal(indexLd[0].mainEntity.numberOfItems, 4);
   assert.equal(indexLd[1]["@type"], "BreadcrumbList");
   const html = renderToStaticMarkup(await costGuide.default());
   assert.match(html, /Muay Thai &amp; Kickboxing Class Costs/);
@@ -358,6 +372,7 @@ test("guides index and the live pricing guide are indexable, self-canonical, and
   assert.match(html, /href="\/gyms\/va\/arlington"/);
   assert.match(html, /href="\/guides\/free-trial-gyms"/);
   assert.match(html, /href="\/guides\/beginner-muay-thai-gyms"/);
+  assert.match(html, /href="\/guides\/womens-muay-thai-gyms"/);
   assert.match(html, /href="\/claim"/);
   assert.match(html, /href="\/for-gyms"/);
   assert.match(html, /typical retail ranges for starter gear, not gym fees/i);
@@ -371,6 +386,7 @@ test("guides index and the live pricing guide are indexable, self-canonical, and
   assert.match(trialHtml, /href="\/gyms\/va\/arlington"/);
   assert.match(trialHtml, /href="\/guides\/muay-thai-cost"/);
   assert.match(trialHtml, /href="\/guides\/beginner-muay-thai-gyms"/);
+  assert.match(trialHtml, /href="\/guides\/womens-muay-thai-gyms"/);
   assert.match(trialHtml, /href="\/for-gyms"/);
   assert.match(trialHtml, /Free trial/);
   assert.match(trialHtml, /\$20 intro/);
@@ -386,6 +402,7 @@ test("guides index and the live pricing guide are indexable, self-canonical, and
   assert.match(beginnerHtml, /href="\/gyms\/va\/arlington"/);
   assert.match(beginnerHtml, /href="\/guides\/free-trial-gyms"/);
   assert.match(beginnerHtml, /href="\/guides\/muay-thai-cost"/);
+  assert.match(beginnerHtml, /href="\/guides\/womens-muay-thai-gyms"/);
   assert.match(beginnerHtml, /href="\/guides"/);
   assert.match(beginnerHtml, /href="\/for-gyms"/);
   assert.match(beginnerHtml, /Free trial/);
@@ -399,6 +416,28 @@ test("guides index and the live pricing guide are indexable, self-canonical, and
   assert.deepEqual(beginnerBlocks[2].itemListElement.map((i: { name: string }) => i.name), ["Home", "Guides", "Beginner-friendly gyms"]);
   const beginnerMeta = await beginnerGuide.generateMetadata();
   assert.match(beginnerMeta.description ?? "", /2 of 2 listed/);
+  const womensHtml = renderToStaticMarkup(await womensGuide.default());
+  assert.match(womensHtml, /Women(?:'|&#x27;)s Muay Thai &amp; Kickboxing Classes/);
+  assert.match(womensHtml, /href="\/gym\/test-gym"/);
+  assert.match(womensHtml, /href="\/gym\/mate-gym"/);
+  assert.match(womensHtml, /href="\/gyms\/va\/arlington"/);
+  assert.match(womensHtml, /href="\/guides\/free-trial-gyms"/);
+  assert.match(womensHtml, /href="\/guides\/muay-thai-cost"/);
+  assert.match(womensHtml, /href="\/guides\/beginner-muay-thai-gyms"/);
+  assert.match(womensHtml, /href="\/guides"/);
+  assert.match(womensHtml, /href="\/for-gyms"/);
+  assert.match(womensHtml, /Free trial/);
+  assert.match(womensHtml, /\$20 intro/);
+  assert.match(womensHtml, /Fight team/);
+  assert.match(womensHtml, /What the Women(?:'|&#x27;)s classes tag means/);
+  assert.match(womensHtml, /confirm current women-only class days and times/i);
+  assert.doesNotMatch(womensHtml, /NaN|Infinity|aggregateRating|★/);
+  const womensBlocks = [...womensHtml.matchAll(/type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+  assert.deepEqual(womensBlocks.map((b: { "@type": string }) => b["@type"]), ["Article", "FAQPage", "BreadcrumbList"]);
+  assert.equal(womensBlocks[1].mainEntity.length, 5);
+  assert.deepEqual(womensBlocks[2].itemListElement.map((i: { name: string }) => i.name), ["Home", "Guides", "Women's classes"]);
+  const womensMeta = await womensGuide.generateMetadata();
+  assert.match(womensMeta.description ?? "", /2 of 2 listed/);
 });
 
 test("about and privacy pages are indexable, self-canonical, and state the method and the data handling plainly", async (t) => {
@@ -477,6 +516,7 @@ test("multi-city state hubs list cities, guides and gyms; DC redirects; unknown 
   assert.match(html, /href="\/guides\/muay-thai-cost"/);
   assert.match(html, /href="\/guides\/free-trial-gyms"/);
   assert.match(html, /href="\/guides\/beginner-muay-thai-gyms"/);
+  assert.match(html, /href="\/guides\/womens-muay-thai-gyms"/);
   assert.match(html, /Questions about gyms in Virginia/);
 
   await assert.rejects(() => stateHub.generateMetadata(dcStateProps), redirectsToDc);
@@ -509,6 +549,13 @@ test("multi-city state hubs list cities, guides and gyms; DC redirects; unknown 
   assert.match(indexHtml, /href="\/gyms\/va"/);
   assert.match(indexHtml, /href="\/gyms\/dc\/washington"/);
   assert.doesNotMatch(indexHtml, /href="\/gyms\/dc"/);
+  assert.match(indexHtml, /href="\/guides\/womens-muay-thai-gyms"/);
+  const indexLd = [...indexHtml.matchAll(/type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+  assert.deepEqual(indexLd.map((b: { "@type": string }) => b["@type"]), ["CollectionPage", "BreadcrumbList"]);
+  assert.deepEqual(indexLd[0].mainEntity.itemListElement.map((i: { url: string; name: string }) => [i.name, i.url]),
+    [["District of Columbia", "https://findfightgyms.com/gyms/dc/washington"], ["Virginia", "https://findfightgyms.com/gyms/va"]]);
+  assert.deepEqual(indexLd[1].itemListElement.map((i: { name: string; item: string }) => [i.name, i.item]),
+    [["Home", "https://findfightgyms.com/"], ["Gyms by city", "https://findfightgyms.com/gyms"]]);
 
   const homeHtml = renderToStaticMarkup(await home.default());
   assert.match(homeHtml, /Browse by state:/);

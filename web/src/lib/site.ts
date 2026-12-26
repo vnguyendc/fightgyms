@@ -114,6 +114,7 @@ export function directorySitemap(places: Place[], gyms: GymCard[], indexable: bo
   if (publicGyms.length) paths.set("/guides/muay-thai-cost", undefined);
   if (publicGyms.length) paths.set("/guides/free-trial-gyms", undefined);
   if (publicGyms.length) paths.set("/guides/beginner-muay-thai-gyms", undefined);
+  if (publicGyms.length) paths.set("/guides/womens-muay-thai-gyms", undefined);
   const states = [...new Set(populatedPlaces.map((p) => p.state))];
   for (const state of states) {
     if (!isStateHub(populatedPlaces, state)) continue;

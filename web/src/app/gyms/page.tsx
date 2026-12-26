@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { cityPath, pageMetadata } from "@/lib/site";
+import { SITE, breadcrumbJsonLd, cityPath, jsonLd as serializeJsonLd, pageMetadata } from "@/lib/site";
 import DirectoryState from "@/components/DirectoryState";
 import { getAllGyms, getPlaces } from "@/lib/data";
 import { guidedPlaces } from "@/lib/city-guides";
@@ -12,6 +12,14 @@ export async function generateMetadata() {
   return pageMetadata("/gyms", "Gyms by city", "Browse available Muay Thai and kickboxing gym listings by city and state.", places.length > 0);
 }
 
+const EDITORIAL_GUIDES = [
+  { href: "/guides/muay-thai-cost", label: "Muay Thai & kickboxing cost guide" },
+  { href: "/guides/free-trial-gyms", label: "Free & intro trial gyms" },
+  { href: "/guides/beginner-muay-thai-gyms", label: "Beginner-friendly gyms" },
+  { href: "/guides/womens-muay-thai-gyms", label: "Women's classes" },
+  { href: "/guides", label: "All guides" },
+] as const;
+
 export default async function GymsIndex() {
   const [places, gyms] = await Promise.all([getPlaces(), getAllGyms()]);
   const counts = placeCounts(gyms);
@@ -23,8 +31,29 @@ export default async function GymsIndex() {
     if (!counts.get(p.slug)) continue;
     byState.set(p.state, [...(byState.get(p.state) ?? []), p]);
   }
+  const trail = [{ name: "Home", path: "/" }, { name: "Gyms by city", path: "/gyms" }];
+  const collection = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: "Gyms by city",
+    url: `${SITE.url}/gyms`,
+    description: "Browse available Muay Thai and kickboxing gym listings by city and state.",
+    mainEntity: {
+      "@type": "ItemList",
+      name: "State hubs",
+      numberOfItems: states.length,
+      itemListElement: states.map((s, i) => ({
+        "@type": "ListItem",
+        position: i + 1,
+        url: `${SITE.url}${s.href}`,
+        name: s.name,
+      })),
+    },
+  };
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(collection) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbJsonLd(trail)) }} />
       <h1 className="text-3xl font-semibold tracking-tight">Gyms by city</h1>
       <p className="text-muted mt-2">
         {gyms.length} gyms across {places.length} cities.
@@ -77,6 +106,17 @@ export default async function GymsIndex() {
           </div>
         ))}
       </div>
+      <section className="mt-10 max-w-3xl" aria-labelledby="gyms-editorial-guides">
+        <h2 id="gyms-editorial-guides" className="text-xl font-semibold">Guides</h2>
+        <p className="mt-1 text-sm text-muted">Published prices, trial classes, beginner-friendly gyms, and women&apos;s classes from listed gyms.</p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          {EDITORIAL_GUIDES.map((guide) => (
+            <Link key={guide.href} href={guide.href} className="rounded-full border border-line px-4 py-2 text-sm hover:border-accent">
+              {guide.label}
+            </Link>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

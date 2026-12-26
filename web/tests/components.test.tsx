@@ -42,6 +42,7 @@ test("city structured data cannot break out of a script; card UI does not republ
   assert.match(html, /href="\/guides\/muay-thai-cost"[^>]*>Muay Thai &amp; kickboxing cost guide</);
   assert.match(html, /href="\/guides\/free-trial-gyms"[^>]*>Free &amp; intro trial gyms</);
   assert.match(html, /href="\/guides\/beginner-muay-thai-gyms"[^>]*>Beginner-friendly gyms</);
+  assert.match(html, /href="\/guides\/womens-muay-thai-gyms"[^>]*>Women(?:'|&#x27;)s classes</);
 });
 
 test("state hubs show listed facts, matching faqs, and editorial guide links", () => {
@@ -63,6 +64,7 @@ test("state hubs show listed facts, matching faqs, and editorial guide links", (
   assert.match(html, /href="\/guides\/muay-thai-cost"/);
   assert.match(html, /href="\/guides\/free-trial-gyms"/);
   assert.match(html, /href="\/guides\/beginner-muay-thai-gyms"/);
+  assert.match(html, /href="\/guides\/womens-muay-thai-gyms"/);
   assert.match(html, /href="\/guides"/);
   const bare = { ...gym, trial_cents: null, drop_in_cents: null, monthly_cents: null, tags: [] as typeof gym.tags };
   const thin = renderToStaticMarkup(<StatePage state="VA" places={[place, alexandria]} gyms={[bare, { ...bare, id: "a2", slug: "a2", place_slug: "alexandria-va" }]} />);

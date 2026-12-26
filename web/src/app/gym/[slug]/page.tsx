@@ -330,6 +330,7 @@ export default async function GymPage({ params }: PageProps<"/gym/[slug]">) {
             </Link>
             <Link href="/guides/free-trial-gyms" className="mt-2 block underline">Free trial & paid intro gyms</Link>
             <Link href="/guides/beginner-muay-thai-gyms" className="mt-2 block underline">Beginner-friendly gyms</Link>
+            <Link href="/guides/womens-muay-thai-gyms" className="mt-2 block underline">Women&apos;s classes</Link>
             <Link href="/guides" className="mt-2 block underline">All guides</Link>
           </div>
         </aside>
