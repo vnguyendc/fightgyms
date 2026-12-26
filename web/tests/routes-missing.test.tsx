@@ -17,6 +17,7 @@ import * as guides from "../src/app/guides/page";
 import * as costGuide from "../src/app/guides/muay-thai-cost/page";
 import * as trialGuide from "../src/app/guides/free-trial-gyms/page";
 import * as beginnerGuide from "../src/app/guides/beginner-muay-thai-gyms/page";
+import * as womensGuide from "../src/app/guides/womens-muay-thai-gyms/page";
 import sitemap from "../src/app/sitemap";
 import robots from "../src/app/robots";
 
@@ -70,7 +71,7 @@ test("claim stays noindex and says the feature is not available yet, independent
 });
 
 test("guides pages stay self-canonical and noindex without a backend", async () => {
-  for (const [route, path] of [[guides, "/guides"], [costGuide, "/guides/muay-thai-cost"], [trialGuide, "/guides/free-trial-gyms"], [beginnerGuide, "/guides/beginner-muay-thai-gyms"]] as const) {
+  for (const [route, path] of [[guides, "/guides"], [costGuide, "/guides/muay-thai-cost"], [trialGuide, "/guides/free-trial-gyms"], [beginnerGuide, "/guides/beginner-muay-thai-gyms"], [womensGuide, "/guides/womens-muay-thai-gyms"]] as const) {
     const metadata = await route.generateMetadata();
     assert.equal(metadata.alternates?.canonical, `https://findfightgyms.com${path}`);
     assert.deepEqual(metadata.robots, { index: false, follow: false });
@@ -79,6 +80,7 @@ test("guides pages stay self-canonical and noindex without a backend", async () 
   assert.match(indexHtml, /href="\/guides\/muay-thai-cost"/);
   assert.match(indexHtml, /href="\/guides\/free-trial-gyms"/);
   assert.match(indexHtml, /href="\/guides\/beginner-muay-thai-gyms"/);
+  assert.match(indexHtml, /href="\/guides\/womens-muay-thai-gyms"/);
   assert.doesNotMatch(indexHtml, /Siam Strike|Sample Arena/);
   const costHtml = renderToStaticMarkup(await costGuide.default());
   assert.match(costHtml, /Directory temporarily unavailable/);
@@ -89,6 +91,9 @@ test("guides pages stay self-canonical and noindex without a backend", async () 
   const beginnerHtml = renderToStaticMarkup(await beginnerGuide.default());
   assert.match(beginnerHtml, /Directory temporarily unavailable/);
   assert.doesNotMatch(beginnerHtml, /Siam Strike|NaN|Infinity/);
+  const womensHtml = renderToStaticMarkup(await womensGuide.default());
+  assert.match(womensHtml, /Directory temporarily unavailable/);
+  assert.doesNotMatch(womensHtml, /Siam Strike|NaN|Infinity/);
 });
 
 test("search page is noindex, escapes the query, and shows the unavailable state without a backend", async () => {

@@ -11,6 +11,7 @@ const EDITORIAL_GUIDES = [
   { href: "/guides/muay-thai-cost", label: "Muay Thai & kickboxing cost guide" },
   { href: "/guides/free-trial-gyms", label: "Free & intro trial gyms" },
   { href: "/guides/beginner-muay-thai-gyms", label: "Beginner-friendly gyms" },
+  { href: "/guides/womens-muay-thai-gyms", label: "Women's classes" },
   { href: "/guides", label: "All guides" },
 ] as const;
 
