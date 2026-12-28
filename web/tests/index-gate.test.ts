@@ -29,6 +29,40 @@ test("gym gate accepts a listed price or a schedule, and a city needs three gyms
   assert.equal(gymIndexable({ ...bare, slug: "another-thin-gym", website: "https://example.com", photo_path: "/photo.webp" }), false, "a website and a photo do not reopen a thin gym");
 });
 
+const SEARCH_DEMAND_SLUGS = [
+  "carabao-muay-thai-llc-herndon-va",
+  "bk-kickboxing-sterling-va",
+  "royal-tiger-academy-mma-mixed-martial-arts-damascus-md",
+  "warriors-nation-mma-brooklyn-ny",
+  "8-venoms-muay-thai-teaneck-nj",
+  "beta-academy-capitol-hill-muay-thai-and-brazilian-jiu-jitsu-washington-dc",
+  "chute-boxe-luis-azeredo-union-city-nj",
+  "cultr-fight-club-jersey-city-nj",
+  "frankie-edgar-iron-army-academy-toms-river-nj",
+  "kings-of-new-jersey-east-rutherford-nj",
+  "the-academy-of-martial-arts-fitness-pittsburgh-pa",
+  "the-dojo-nyc-brooklyn-ny",
+  "the-garden-mma-philadelphia-pa",
+];
+
+test("search demand slugs index with a street address and a live style, and join the sitemap", () => {
+  for (const slug of SEARCH_DEMAND_SLUGS) {
+    const row = { ...bare, slug, address: "100 Main St", styles: ["muay_thai" as const] };
+    assert.equal(gymIndexable(row), true, slug);
+    assert.equal(gymIndexable({ ...row, address: null }), false, `${slug} without a street address`);
+    assert.ok(directorySitemap([place], [row], true, false).some((e) => e.url.endsWith(`/gym/${slug}`)), slug);
+  }
+  const unlisted = { ...bare, slug: "not-in-search-demand", address: "100 Main St" };
+  assert.equal(gymIndexable(unlisted), false, "a non-listed slug with no price or schedule stays out");
+  assert.ok(!directorySitemap([place], [unlisted], true, false).some((e) => e.url.includes("/gym/")));
+  const old = { ...process.env };
+  try {
+    Object.assign(process.env, { NODE_ENV: "production", VERCEL_ENV: "production", SHOW_SAMPLE: "0", NEXT_PUBLIC_SUPABASE_URL: "https://example.supabase.co", NEXT_PUBLIC_SUPABASE_ANON_KEY: "test" });
+    const row = { ...bare, slug: "warriors-nation-mma-brooklyn-ny", address: "100 Main St", styles: ["kickboxing" as const] };
+    assert.deepEqual(pageMetadata(`/gym/${row.slug}`, "Warriors Nation", "Details", true, gymIndexable(row)).robots, { index: true, follow: true });
+  } finally { process.env = old; }
+});
+
 test("sitemap and metadata agree; gated pages retain follow only in the live production runtime", () => {
   const old = { ...process.env };
   try {
