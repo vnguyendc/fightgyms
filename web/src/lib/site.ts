@@ -76,11 +76,25 @@ function listedPrice(gym: Pick<GymCard, "monthly_cents" | "drop_in_cents" | "tri
 }
 
 /**
- * Gyms Search Console already ranks and that earn clicks, with no price or schedule on the listing.
- * Carabao (Herndon) is address + Muay Thai only; its page was around position 6.7 with real clicks.
+ * Gyms with ≥1 click or ≥20 impressions in Search Console (Dec 2025–Dec 2026),
+ * with no price or schedule on the listing.
  * A slug here still needs a street address and a live discipline. Do not add a gym for having a website or a photo.
  */
-const SEARCH_DEMAND = new Set(["carabao-muay-thai-llc-herndon-va"]);
+const SEARCH_DEMAND = new Set([
+  "carabao-muay-thai-llc-herndon-va",
+  "bk-kickboxing-sterling-va",
+  "royal-tiger-academy-mma-mixed-martial-arts-damascus-md",
+  "warriors-nation-mma-brooklyn-ny",
+  "8-venoms-muay-thai-teaneck-nj",
+  "beta-academy-capitol-hill-muay-thai-and-brazilian-jiu-jitsu-washington-dc",
+  "chute-boxe-luis-azeredo-union-city-nj",
+  "cultr-fight-club-jersey-city-nj",
+  "frankie-edgar-iron-army-academy-toms-river-nj",
+  "kings-of-new-jersey-east-rutherford-nj",
+  "the-academy-of-martial-arts-fitness-pittsburgh-pa",
+  "the-dojo-nyc-brooklyn-ny",
+  "the-garden-mma-philadelphia-pa",
+]);
 
 function hasStreetAddress(gym: Pick<GymCard, "address">): boolean {
   return !!gym.address && /\d/.test(gym.address);
