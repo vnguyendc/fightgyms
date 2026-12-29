@@ -36,6 +36,15 @@ test("unconfigured directory pages have self canonicals, noindex, and explicit u
     assert.match(html, /Directory temporarily unavailable/);
     assert.doesNotMatch(html, / cities across /);
     assert.doesNotMatch(html, /Siam Strike|Sample Arena|verified drop-in|Every number|Tapology|most active fighters/);
+    if (path === "/") {
+      assert.match(html, /href="\/guides\/muay-thai-cost"/);
+      assert.match(html, /href="\/guides\/free-trial-gyms"/);
+      assert.match(html, /href="\/guides\/beginner-muay-thai-gyms"/);
+      assert.match(html, /href="\/guides\/womens-muay-thai-gyms"/);
+      assert.match(html, /href="\/guides"/);
+      assert.match(html, /Questions about the directory/);
+      assert.doesNotMatch(html, /NaN|undefined|Infinity/);
+    }
   }
 });
 

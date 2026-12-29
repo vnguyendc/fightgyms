@@ -6,7 +6,8 @@ import { getAllGyms, getPlaces } from "@/lib/data";
 import { guidedPlaces } from "@/lib/city-guides";
 import { listStates } from "@/lib/format";
 import { byCompleteness, placeCounts } from "@/lib/geo";
-import { SITE, cityPath, distinctStyleListing, gymIndexable, listingIndexable, pageMetadata } from "@/lib/site";
+import { guideCards, homeFaqs } from "@/lib/guides";
+import { SITE, cityPath, distinctStyleListing, gymIndexable, jsonLd as serializeJsonLd, listingIndexable, pageMetadata } from "@/lib/site";
 import { stateNav } from "@/lib/states";
 import { LIVE_STYLES, STYLE_LABEL } from "@/lib/types";
 
@@ -37,9 +38,21 @@ export default async function Home() {
   const topSlugs = new Set(topCities.map((p) => p.slug));
   const moreGuides = guidedPlaces(cities, counts).filter((p) => !topSlugs.has(p.slug));
   const stateLinks = stateNav(places, gyms);
+  const guides = guideCards(gyms, places);
+  const faqs = homeFaqs(gyms, places);
+  const faqLd = faqs.length ? {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: faqs.map((faq) => ({
+      "@type": "Question",
+      name: faq.question,
+      acceptedAnswer: { "@type": "Answer", text: faq.answer },
+    })),
+  } : null;
 
   return (
     <div className="mx-auto max-w-6xl px-4">
+      {faqLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(faqLd) }} />}
       <section className="py-16 md:py-24 max-w-3xl">
         <p className="text-accent font-mono text-sm mb-3">muay thai · kickboxing · more soon</p>
         <h1 className="text-4xl md:text-6xl font-semibold tracking-tight leading-[1.05]">
@@ -78,6 +91,27 @@ export default async function Home() {
             ))}
           </p>
         )}
+      </section>
+
+      <section className="py-8" aria-labelledby="home-guides">
+        <div className="flex items-baseline justify-between gap-4 mb-4">
+          <h2 id="home-guides" className="text-xl font-semibold">Guides</h2>
+          <Link href="/guides" className="text-sm text-muted hover:text-ink">all guides →</Link>
+        </div>
+        <p className="text-sm text-muted max-w-3xl">
+          Short, factual pages built from the gyms listed on {SITE.name}. Prices, trials, and tags come from what gyms publish or how a listing is tagged; confirm current details with the gym.
+        </p>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          {guides.map((guide) => (
+            <div key={guide.href} className="rounded-xl border border-line p-5">
+              <h3 className="font-semibold">
+                <Link href={guide.href} className="hover:text-accent">{guide.title}</Link>
+              </h3>
+              <p className="mt-2 text-sm text-muted">{guide.blurb}</p>
+              {guide.countLabel && <p className="mt-2 text-sm">{guide.countLabel}</p>}
+            </div>
+          ))}
+        </div>
       </section>
 
       {topCities.length > 0 && (
@@ -152,6 +186,27 @@ export default async function Home() {
           )}
         </div>
       </section>
+
+      {faqs.length > 0 && (
+        <section className="py-8 max-w-3xl" aria-labelledby="home-faq">
+          <h2 id="home-faq" className="text-xl font-semibold">Questions about the directory</h2>
+          <dl className="mt-4 space-y-4">
+            {faqs.map((faq) => (
+              <div key={faq.question}>
+                <dt className="font-medium">{faq.question}</dt>
+                <dd className="mt-1 text-sm text-muted">{faq.answer}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-4 text-sm text-muted">
+            <Link href="/claim" className="text-ink underline hover:text-accent">Claim or submit a gym</Link>
+            {" · "}
+            <Link href="/for-gyms" className="text-ink underline hover:text-accent">For gym owners</Link>
+            {" · "}
+            <Link href="/about" className="text-ink underline hover:text-accent">How listings are verified</Link>
+          </p>
+        </section>
+      )}
     </div>
   );
 }
