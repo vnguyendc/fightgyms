@@ -86,6 +86,19 @@ test("populated routes have precise self canonicals and truthful metadata; empty
   assert.doesNotMatch(html, /href="\/gyms\/va\/arlington\/(muay-thai|kickboxing)"/, "home never links a redirecting discipline page");
   assert.match(html, /href="\/gyms\/all"/);
   assert.match(html, /href="\/guides\/muay-thai-cost"/);
+  assert.match(html, /href="\/guides\/free-trial-gyms"/);
+  assert.match(html, /href="\/guides\/beginner-muay-thai-gyms"/);
+  assert.match(html, /href="\/guides\/womens-muay-thai-gyms"/);
+  assert.match(html, /href="\/guides"/);
+  assert.match(html, /Questions about the directory/);
+  assert.doesNotMatch(html, /NaN|undefined|Infinity/);
+  const homeLd = [...html.matchAll(/type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+  assert.deepEqual(homeLd.map((b: { "@type": string }) => b["@type"]), ["FAQPage"]);
+  assert.equal(homeLd[0].mainEntity.length, 5);
+  for (const item of homeLd[0].mainEntity as { name: string; acceptedAnswer: { text: string } }[]) {
+    assert.ok(html.includes(item.name), item.name);
+    assert.ok(html.includes(item.acceptedAnswer.text), item.acceptedAnswer.text);
+  }
   assert.match(html, /Cities[\s\S]*href="\/gyms\/va\/arlington"[\s\S]*href="\/gym\/test-gym"/);
   const gymsIndexHtml = renderToStaticMarkup(await cities.default());
   assert.match(gymsIndexHtml, /href="\/gyms\/all"/);

@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { getAllGyms } from "@/lib/data";
+import { getAllGyms, getPlaces } from "@/lib/data";
+import { GUIDES, guideCards } from "@/lib/guides";
 import { SITE, breadcrumbJsonLd, jsonLd as serializeJsonLd, pageMetadata } from "@/lib/site";
 
 export const revalidate = 3600;
@@ -14,31 +15,9 @@ export async function generateMetadata() {
   );
 }
 
-const GUIDES = [
-  {
-    href: "/guides/muay-thai-cost",
-    title: "Muay Thai & kickboxing pricing",
-    blurb: "Median monthly membership, drop-in, and trial prices from gyms that publish them, by state and city.",
-  },
-  {
-    href: "/guides/free-trial-gyms",
-    title: "Free trial classes",
-    blurb: "Listed gyms that publish a free trial or a paid intro, grouped by state, with links to each gym and city page.",
-  },
-  {
-    href: "/guides/beginner-muay-thai-gyms",
-    title: "Beginner-friendly gyms",
-    blurb: "Listed gyms tagged beginner-friendly, grouped by state, with trial offers, prices, and links to each gym and city page.",
-  },
-  {
-    href: "/guides/womens-muay-thai-gyms",
-    title: "Women's classes",
-    blurb: "Listed gyms tagged for women's classes, grouped by state, with trial offers, prices, and links to each gym and city page.",
-  },
-] as const;
-
 export default async function GuidesIndex() {
-  const gyms = await getAllGyms();
+  const [gyms, places] = await Promise.all([getAllGyms(), getPlaces()]);
+  const cards = guideCards(gyms, places);
   const trail = [{ name: "Home", path: "/" }, { name: "Guides", path: "/guides" }];
   const collection = {
     "@context": "https://schema.org",
@@ -74,12 +53,13 @@ export default async function GuidesIndex() {
         <p className="mt-2 text-sm text-muted">{gyms.length} gym{gyms.length === 1 ? "" : "s"} listed.</p>
       )}
       <ul className="mt-8 space-y-4">
-        {GUIDES.map((guide) => (
+        {cards.map((guide) => (
           <li key={guide.href} className="rounded-xl border border-line p-5">
             <h2 className="font-semibold">
               <Link href={guide.href} className="hover:text-accent">{guide.title}</Link>
             </h2>
             <p className="mt-2 text-sm text-muted">{guide.blurb}</p>
+            {guide.countLabel && <p className="mt-2 text-sm">{guide.countLabel}</p>}
           </li>
         ))}
       </ul>
