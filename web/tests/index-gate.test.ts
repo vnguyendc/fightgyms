@@ -3,11 +3,11 @@ import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import { gym, place } from "./fixtures";
 import { boot, gymId, as } from "./db";
-import { directorySitemap, gymIndexable, listingIndexable, pageMetadata } from "../src/lib/site";
+import { cityListingIndexable, directorySitemap, gymIndexable, listingIndexable, pageMetadata } from "../src/lib/site";
 
 const bare = { ...gym, monthly_cents: null, drop_in_cents: null, trial_cents: null, class_count: 0, claimed: false };
 
-test("gym gate accepts a listed price or a schedule, and a city needs three gyms or a price", () => {
+test("gym gate accepts a listed price or a schedule, and a state hub needs three gyms or a price", () => {
   assert.equal(gymIndexable(bare), false);
   assert.equal(gymIndexable({ ...bare, claimed: true }), false);
   for (const fact of [{ monthly_cents: 15000 }, { drop_in_cents: 2000 }, { trial_cents: 0 }, { trial_cents: 2000 }, { class_count: 1 }]) {
@@ -27,6 +27,50 @@ test("gym gate accepts a listed price or a schedule, and a city needs three gyms
   assert.equal(gymIndexable({ ...carabao, styles: ["bjj"] }), false);
   assert.equal(gymIndexable({ ...carabao, slug: "another-thin-gym" }), false);
   assert.equal(gymIndexable({ ...bare, slug: "another-thin-gym", website: "https://example.com", photo_path: "/photo.webp" }), false, "a website and a photo do not reopen a thin gym");
+});
+
+const CITY_SEARCH_DEMAND_PATHS = [
+  "/gyms/nj/jersey-city",
+  "/gyms/dc/washington",
+  "/gyms/dc/washington/kickboxing",
+  "/gyms/md/catonsville",
+  "/gyms/md/columbia",
+  "/gyms/md/columbia/kickboxing",
+  "/gyms/md/gaithersburg",
+  "/gyms/md/potomac",
+  "/gyms/md/sunderland",
+  "/gyms/nj/mahwah",
+  "/gyms/nj/mantua-township",
+  "/gyms/ny/new-york",
+  "/gyms/ny/new-york/kickboxing",
+  "/gyms/pa/jenkintown",
+  "/gyms/pa/norristown",
+  "/gyms/va/alexandria",
+  "/gyms/va/arlington",
+  "/gyms/va/arlington/kickboxing",
+  "/gyms/va/arlington/muay-thai",
+  "/gyms/va/chantilly",
+  "/gyms/va/fairfax/kickboxing",
+  "/gyms/va/fairfax/muay-thai",
+  "/gyms/va/herndon",
+  "/gyms/va/herndon/kickboxing",
+  "/gyms/va/herndon/muay-thai",
+  "/gyms/va/leesburg",
+  "/gyms/va/sterling",
+];
+
+test("city and discipline pages index with two gyms or a Search Console path", () => {
+  const priced = { ...bare, monthly_cents: 15000 };
+  assert.equal(cityListingIndexable("/gyms/pa/scranton", []), false);
+  assert.equal(cityListingIndexable("/gyms/pa/scranton", [priced]), false, "one priced gym is not enough");
+  assert.equal(cityListingIndexable("/gyms/pa/scranton", [bare, { ...bare, slug: "other" }]), true);
+  assert.equal(cityListingIndexable("/gyms/pa/scranton/muay-thai", [priced]), false);
+  assert.equal(cityListingIndexable("/gyms/pa/scranton/muay-thai", [bare, { ...bare, slug: "other" }]), true);
+  for (const path of CITY_SEARCH_DEMAND_PATHS) {
+    assert.equal(cityListingIndexable(path, [bare]), true, path);
+    assert.equal(cityListingIndexable(path, []), false, `${path} still needs a listed gym`);
+  }
+  assert.equal(cityListingIndexable("/gyms/va/alexandria/kickboxing", [priced]), false, "a sibling city path does not open a thin discipline page");
 });
 
 const SEARCH_DEMAND_SLUGS = [
@@ -68,6 +112,8 @@ test("sitemap and metadata agree; gated pages retain follow only in the live pro
   try {
     Object.assign(process.env, { NODE_ENV: "production", VERCEL_ENV: "production", SHOW_SAMPLE: "0", NEXT_PUBLIC_SUPABASE_URL: "https://example.supabase.co", NEXT_PUBLIC_SUPABASE_ANON_KEY: "test" });
     assert.deepEqual(pageMetadata("/gym/bare", "Bare", "Details", true, false).robots, { index: false, follow: true });
+    assert.deepEqual(pageMetadata("/gyms/pa/scranton/muay-thai", "Scranton", "Listing", true, cityListingIndexable("/gyms/pa/scranton/muay-thai", [bare])).robots, { index: false, follow: true });
+    assert.deepEqual(pageMetadata("/gyms/md/potomac", "Potomac", "Listing", true, cityListingIndexable("/gyms/md/potomac", [bare])).robots, { index: true, follow: true });
     assert.deepEqual(pageMetadata("/gym/trial", "Trial", "Details", true, true).robots, { index: true, follow: true });
     const trial = { ...bare, trial_cents: 0 };
     assert.deepEqual(pageMetadata("/gym/trial", "Trial", "Details", true, gymIndexable(trial)).robots, { index: true, follow: true });
@@ -78,25 +124,36 @@ test("sitemap and metadata agree; gated pages retain follow only in the live pro
   const priced = { ...bare, monthly_cents: 15000, last_verified_at: "2026-10-01" };
   const entries = directorySitemap([place], [priced], true, false);
   assert.ok(entries.some(e => e.url.endsWith(`/gym/${priced.slug}`) && e.lastModified === "2026-10-01"));
-  assert.ok(entries.some(e => e.url.endsWith("/arlington")));
+  assert.ok(entries.some(e => e.url.endsWith("/arlington")), "arlington stays on the city Search Console allowlist");
   const freeTrial = { ...bare, trial_cents: 0, last_verified_at: "2026-10-02" };
   const trialEntries = directorySitemap([place], [freeTrial], true, false);
   assert.ok(trialEntries.some(e => e.url.endsWith(`/gym/${freeTrial.slug}`) && e.lastModified === "2026-10-02"));
-  assert.ok(trialEntries.some(e => e.url.endsWith("/arlington")), "a listed trial price qualifies the city");
+  assert.ok(trialEntries.some(e => e.url.endsWith("/arlington")), "an allowlisted city stays in the sitemap with one gym");
   assert.ok(!trialEntries.some(e => e.url.includes("/gyms/all")));
   assert.deepEqual(directorySitemap([place], [freeTrial], false, false), []);
   assert.ok(!directorySitemap([place], [{ ...bare, trial_cents: null }], true, false).some(e => e.url.includes("/gym/")));
   assert.ok(directorySitemap([place], [{ ...bare, trial_cents: 2000 }], true, false).some(e => e.url.includes("/gym/")));
+  const scranton = { ...place, id: "scranton", slug: "scranton-pa", city: "Scranton", state: "PA" };
+  const thinScranton = { ...priced, place_slug: "scranton-pa", city: "Scranton", state: "PA" };
+  assert.ok(!directorySitemap([scranton], [thinScranton], true, false).some(e => e.url.endsWith("/scranton")), "one priced gym does not put a thin city in the sitemap");
   const thin = [bare, { ...bare, slug: "second" }];
-  assert.ok(!directorySitemap([place], thin, true, false).some(e => e.url.endsWith("/arlington")));
-  assert.ok(directorySitemap([place], [...thin, { ...bare, slug: "third" }], true, false).some(e => e.url.endsWith("/arlington")));
+  assert.ok(directorySitemap([place], thin, true, false).some(e => e.url.endsWith("/arlington")), "two gyms qualify a city page");
+  assert.ok(directorySitemap([scranton], [{ ...bare, slug: "a", place_slug: "scranton-pa" }, { ...bare, slug: "b", place_slug: "scranton-pa" }], true, false).some(e => e.url.endsWith("/scranton")));
+  const potomac = { ...place, id: "potomac", slug: "potomac-md", city: "Potomac", state: "MD" };
+  assert.ok(directorySitemap([potomac], [{ ...bare, slug: "potomac-gym", place_slug: "potomac-md", city: "Potomac", state: "MD" }], true, false).some(e => e.url.endsWith("/potomac")), "an allowlisted one-gym city stays in the sitemap");
   const carabao = { ...bare, slug: "carabao-muay-thai-llc-herndon-va", address: "3080 Centreville Rd, Herndon, VA 20171" };
   assert.ok(directorySitemap([place], [carabao], true, false).some(e => e.url.endsWith(`/gym/${carabao.slug}`)));
   assert.ok(!directorySitemap([place], [{ ...carabao, address: null }], true, false).some(e => e.url.includes("/gym/")));
   const other = { ...bare, slug: "other", styles: ["kickboxing" as const], last_verified_at: "2026-10-15" };
   const both = directorySitemap([place], [priced, other], true, false);
   assert.equal(both.find(e => e.url.endsWith("/arlington"))?.lastModified, "2026-10-15");
-  assert.ok(!both.some(e => e.url.endsWith("/kickboxing")));
+  assert.ok(both.some(e => e.url.endsWith("/arlington/kickboxing")), "allowlisted arlington kickboxing stays with one gym");
+  const thinDisc = directorySitemap([scranton], [
+    { ...bare, slug: "scranton-mt", place_slug: "scranton-pa", styles: ["muay_thai" as const] },
+    { ...bare, slug: "scranton-kb", place_slug: "scranton-pa", styles: ["kickboxing" as const] },
+  ], true, false);
+  assert.ok(thinDisc.some(e => e.url.endsWith("/scranton")));
+  assert.ok(!thinDisc.some(e => e.url.endsWith("/muay-thai") || e.url.endsWith("/kickboxing")), "a one-gym discipline page stays out of the sitemap");
   assert.ok(both.filter(e => !e.url.includes("/gym/") && !e.url.includes("/gyms/va/")).every(e => !("lastModified" in e)));
   assert.ok(directorySitemap([], [{ ...priced, last_verified_at: undefined }], true, false).every(e => !("lastModified" in e)));
 });

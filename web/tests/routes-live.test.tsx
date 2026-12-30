@@ -21,6 +21,7 @@ import * as womensGuide from "../src/app/guides/womens-muay-thai-gyms/page";
 import sitemap from "../src/app/sitemap";
 import robots from "../src/app/robots";
 import { gym, place } from "./fixtures";
+import type { GymCard } from "../src/lib/types";
 
 Object.assign(process.env, {
   NODE_ENV: "production", VERCEL_ENV: "production",
@@ -205,7 +206,7 @@ test("a discipline page that is a strict subset of its city renders, is indexabl
   assert.deepEqual(await style.generateStaticParams(), [{ state: "va", city: "arlington", style: "kickboxing" }]);
   const metadata = await style.generateMetadata(kb);
   assert.equal(metadata.alternates?.canonical, "https://findfightgyms.com/gyms/va/arlington/kickboxing");
-  assert.deepEqual(metadata.robots, { index: true, follow: true });
+  assert.deepEqual(metadata.robots, { index: true, follow: true }, "arlington kickboxing stays indexable on the Search Console allowlist");
   const html = renderToStaticMarkup(await style.default(kb));
   assert.match(html, /href="\/gym\/both-gym"/);
   assert.doesNotMatch(html, /href="\/gym\/test-gym"/);
@@ -219,6 +220,55 @@ test("a discipline page that is a strict subset of its city renders, is indexabl
   const cityHtml = renderToStaticMarkup(await city.default(cityProps));
   assert.match(cityHtml, /href="\/gyms\/va\/arlington\/kickboxing"/);
   assert.doesNotMatch(cityHtml, /href="\/gyms\/va\/arlington\/muay-thai"/);
+});
+
+test("a one-gym city or discipline page stays reachable, noindex, and off the homepage popular links", async t => {
+  const scranton = { ...place, id: "scranton", slug: "scranton-pa", city: "Scranton", state: "PA", lat: 41.4, lng: -75.66 };
+  const thin = { ...gym, id: "thin", slug: "thin-gym", name: "Thin Gym", place_slug: "scranton-pa", city: "Scranton", state: "PA", monthly_cents: 15000, styles: ["muay_thai" as const] };
+  const kick = { ...thin, id: "kick", slug: "kick-gym", name: "Kick Gym", styles: ["kickboxing" as const] };
+  const mockDirectory = (rows: GymCard[]) => {
+    t.mock.method(globalThis, "fetch", async (input: string | URL | Request) => {
+      const u = new URL(input instanceof Request ? input.url : input);
+      if (u.pathname.endsWith("/places")) {
+        const slug = u.searchParams.get("slug");
+        return Response.json(slug?.startsWith("eq.") ? scranton : [scranton]);
+      }
+      if (u.pathname.endsWith("/gym_cards")) {
+        const slug = u.searchParams.get("slug");
+        if (slug?.startsWith("eq.")) return Response.json(rows.find((g) => g.slug === slug.slice(3)) ?? null);
+        const placeSlug = u.searchParams.get("place_slug")?.replace(/^eq\./, "");
+        const local = placeSlug ? rows.filter((g) => g.place_slug === placeSlug) : rows;
+        const contained = u.searchParams.get("styles")?.match(/^cs\.\{([^}]+)\}$/)?.[1];
+        return Response.json(contained ? local.filter((g) => g.styles.includes(contained as GymCard["styles"][number])) : local);
+      }
+      return fixtureResponse(input);
+    });
+  };
+  const cityPropsThin = { params: Promise.resolve({ state: "pa", city: "scranton" }), searchParams: Promise.resolve({}) };
+  const stylePropsThin = { params: Promise.resolve({ state: "pa", city: "scranton", style: "muay-thai" }), searchParams: Promise.resolve({}) };
+
+  mockDirectory([thin]);
+  assert.deepEqual((await city.generateMetadata(cityPropsThin)).robots, { index: false, follow: true });
+  const soloHtml = renderToStaticMarkup(await city.default(cityPropsThin));
+  assert.match(soloHtml, /href="\/gym\/thin-gym"/);
+  assert.ok(!(await sitemap()).some((e) => e.url.endsWith("/gyms/pa/scranton")));
+  const soloHome = renderToStaticMarkup(await home.default());
+  assert.doesNotMatch(soloHome, /Scranton, PA/, "popular city chips skip a one-gym city");
+  assert.match(soloHome, /href="\/gyms\/pa\/scranton"/, "a single-city state still reaches its city page");
+
+  mockDirectory([thin, kick]);
+  assert.deepEqual((await city.generateMetadata(cityPropsThin)).robots, { index: true, follow: true });
+  assert.deepEqual((await style.generateMetadata(stylePropsThin)).robots, { index: false, follow: true });
+  const cityHtml = renderToStaticMarkup(await city.default(cityPropsThin));
+  assert.match(cityHtml, /href="\/gyms\/pa\/scranton\/muay-thai"/);
+  const styleHtml = renderToStaticMarkup(await style.default(stylePropsThin));
+  assert.match(styleHtml, /href="\/gym\/thin-gym"/);
+  const urls = (await sitemap()).map((e) => e.url);
+  assert.ok(urls.includes("https://findfightgyms.com/gyms/pa/scranton"));
+  assert.ok(!urls.includes("https://findfightgyms.com/gyms/pa/scranton/muay-thai"));
+  const homeHtml = renderToStaticMarkup(await home.default());
+  assert.match(homeHtml, /href="\/gyms\/pa\/scranton"/);
+  assert.doesNotMatch(homeHtml, /href="\/gyms\/pa\/scranton\/muay-thai"/);
 });
 
 

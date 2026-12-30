@@ -106,9 +106,49 @@ export function gymIndexable(gym: GymCard): boolean {
   return SEARCH_DEMAND.has(gym.slug) && hasStreetAddress(gym) && gym.styles.some((s) => LIVE_STYLES.includes(s));
 }
 
-/** A city or discipline page is strong enough to index with 3+ gyms, or with at least one listed price. */
+/** A state hub is strong enough to index with 3+ gyms, or with at least one listed price. */
 export function listingIndexable(gyms: GymCard[]): boolean {
   return gyms.length >= 3 || gyms.some(listedPrice);
+}
+
+/**
+ * City and city × discipline paths that earned Search Console impressions (Sep 2025–Dec 2026).
+ * Keep these indexable even with one gym. Do not add a path without a Search Console page report.
+ */
+const CITY_SEARCH_DEMAND = new Set([
+  "/gyms/nj/jersey-city",
+  "/gyms/dc/washington",
+  "/gyms/dc/washington/kickboxing",
+  "/gyms/md/catonsville",
+  "/gyms/md/columbia",
+  "/gyms/md/columbia/kickboxing",
+  "/gyms/md/gaithersburg",
+  "/gyms/md/potomac",
+  "/gyms/md/sunderland",
+  "/gyms/nj/mahwah",
+  "/gyms/nj/mantua-township",
+  "/gyms/ny/new-york",
+  "/gyms/ny/new-york/kickboxing",
+  "/gyms/pa/jenkintown",
+  "/gyms/pa/norristown",
+  "/gyms/va/alexandria",
+  "/gyms/va/arlington",
+  "/gyms/va/arlington/kickboxing",
+  "/gyms/va/arlington/muay-thai",
+  "/gyms/va/chantilly",
+  "/gyms/va/fairfax/kickboxing",
+  "/gyms/va/fairfax/muay-thai",
+  "/gyms/va/herndon",
+  "/gyms/va/herndon/kickboxing",
+  "/gyms/va/herndon/muay-thai",
+  "/gyms/va/leesburg",
+  "/gyms/va/sterling",
+]);
+
+/** A city or discipline page is indexable with 2+ gyms on that page, or a Search Console path that still lists a gym. */
+export function cityListingIndexable(path: string, gyms: readonly GymCard[]): boolean {
+  if (!gyms.length) return false;
+  return gyms.length >= 2 || CITY_SEARCH_DEMAND.has(path);
 }
 
 function lastVerified(gyms: GymCard[]): string | undefined {
@@ -137,10 +177,10 @@ export function directorySitemap(places: Place[], gyms: GymCard[], indexable: bo
   }
   for (const place of populatedPlaces) {
     const local = publicGyms.filter(g => g.place_slug === place.slug);
-    if (listingIndexable(local)) paths.set(cityPath(place), lastVerified(local));
+    if (cityListingIndexable(cityPath(place), local)) paths.set(cityPath(place), lastVerified(local));
     for (const style of LIVE_STYLES) {
       const matching = local.filter(g => g.styles.includes(style));
-      if (distinctStyleListing(local, style) && listingIndexable(matching)) paths.set(cityPath(place, style), lastVerified(matching));
+      if (distinctStyleListing(local, style) && cityListingIndexable(cityPath(place, style), matching)) paths.set(cityPath(place, style), lastVerified(matching));
     }
   }
   for (const gym of publicGyms) if (gymIndexable(gym)) paths.set(`/gym/${gym.slug}`, lastVerified([gym]));

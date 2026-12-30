@@ -4,7 +4,7 @@ import CityPage from "@/components/CityPage";
 import { getAllGyms, getGymsByPlace, getPlace, getPlaces } from "@/lib/data";
 import { CITY_GUIDES } from "@/lib/city-guides";
 import { cityComparison, listingSummary, nearbyOrNearest, placeCounts } from "@/lib/geo";
-import { cityPath, isStateHub, listingIndexable, pageMetadata } from "@/lib/site";
+import { cityListingIndexable, cityPath, isStateHub, pageMetadata } from "@/lib/site";
 
 export const revalidate = 3600;
 export const dynamicParams = true;
@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: PageProps<"/gyms/[state]/[cit
   const label = "Muay Thai & Kickboxing";
   const description = CITY_GUIDES[place.slug]?.meta ?? [listingSummary(label, place, gyms), cityComparison(label, place, gyms)].filter(Boolean).join(" ");
   return pageMetadata(cityPath(place), `Muay Thai & Kickboxing Gyms in ${place.city}, ${place.state}`,
-    description, true, listingIndexable(gyms));
+    description, true, cityListingIndexable(cityPath(place), gyms));
 }
 
 export default async function Page({ params }: PageProps<"/gyms/[state]/[city]">) {
