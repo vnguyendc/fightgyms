@@ -210,6 +210,9 @@ export default async function FreeTrialGymsGuide() {
           {" "}
           For gyms tagged for women&apos;s classes,{" "}
           <Link href="/guides/womens-muay-thai-gyms" className="text-ink underline hover:text-accent">browse women&apos;s classes by state</Link>.
+          {" "}
+          For gyms whose listing includes Kickboxing,{" "}
+          <Link href="/guides/kickboxing-gyms" className="text-ink underline hover:text-accent">browse kickboxing gyms by state and city</Link>.
         </p>
       </section>
 

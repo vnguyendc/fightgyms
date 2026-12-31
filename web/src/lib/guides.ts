@@ -2,6 +2,7 @@
 import { beginnerGuide } from "./beginner-guide";
 import { stateName } from "./format";
 import { placeCounts } from "./geo";
+import { kickboxingGuide } from "./kickboxing-guide";
 import { pricingGuide, publicLiveGyms, publishedPrice } from "./pricing-stats";
 import { SITE } from "./site";
 import { stateNav } from "./states";
@@ -16,6 +17,11 @@ export type GuideLink = {
 };
 
 export const GUIDES: readonly GuideLink[] = [
+  {
+    href: "/guides/kickboxing-gyms",
+    title: "Kickboxing gyms",
+    blurb: "Listed gyms whose styles include Kickboxing, grouped by state and city, with trial offers, prices, and links to each gym and city page. Muay Thai-only listings are left off.",
+  },
   {
     href: "/guides/muay-thai-cost",
     title: "Muay Thai & kickboxing pricing",
@@ -86,6 +92,14 @@ function countableGyms(gyms: GymCard[]): GymCard[] {
 function countLabel(href: GuideLink["href"], gyms: GymCard[], places: Place[]): string | null {
   const rows = countableGyms(gyms);
   if (!publicLiveGyms(rows).length) return null;
+  if (href === "/guides/kickboxing-gyms") {
+    const guide = kickboxingGuide(rows, places);
+    if (!finiteCount(guide.gyms)) return null;
+    const listed = finiteCount(guide.kickboxingCount);
+    return listed
+      ? `${listed} listed ${gymWord(listed)} ${listed === 1 ? "lists" : "list"} kickboxing.`
+      : "No listed gym currently lists kickboxing.";
+  }
   if (href === "/guides/muay-thai-cost") {
     const analyzed = finiteCount(pricingGuide(rows, places).overall.gyms);
     if (!analyzed) return null;

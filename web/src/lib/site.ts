@@ -125,6 +125,7 @@ export function directorySitemap(places: Place[], gyms: GymCard[], indexable: bo
   if (publicGyms.length) paths.set("", undefined);
   if (populatedPlaces.length) paths.set("/gyms", undefined);
   if (publicGyms.length) paths.set("/guides", undefined);
+  if (publicGyms.length) paths.set("/guides/kickboxing-gyms", undefined);
   if (publicGyms.length) paths.set("/guides/muay-thai-cost", undefined);
   if (publicGyms.length) paths.set("/guides/free-trial-gyms", undefined);
   if (publicGyms.length) paths.set("/guides/beginner-muay-thai-gyms", undefined);
