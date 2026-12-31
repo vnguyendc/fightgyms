@@ -7,7 +7,7 @@ import { guidedPlaces } from "@/lib/city-guides";
 import { listStates } from "@/lib/format";
 import { byCompleteness, placeCounts } from "@/lib/geo";
 import { guideCards, homeFaqs } from "@/lib/guides";
-import { SITE, cityPath, distinctStyleListing, gymIndexable, jsonLd as serializeJsonLd, listingIndexable, pageMetadata } from "@/lib/site";
+import { SITE, cityListingIndexable, cityPath, distinctStyleListing, gymIndexable, jsonLd as serializeJsonLd, pageMetadata } from "@/lib/site";
 import { stateNav } from "@/lib/states";
 import { LIVE_STYLES, STYLE_LABEL } from "@/lib/types";
 
@@ -30,13 +30,13 @@ export default async function Home() {
   const counts = placeCounts(gyms);
   const cities = places.filter((p) => counts.get(p.slug)).sort((a, b) => (counts.get(b.slug) ?? 0) - (counts.get(a.slug) ?? 0));
   const inCity = (slug: string) => gyms.filter((g) => g.place_slug === slug);
-  const strong = cities.filter((p) => listingIndexable(inCity(p.slug)));
-  const topCities = (strong.length ? strong : cities).slice(0, 8);
+  const strong = cities.filter((p) => cityListingIndexable(cityPath(p), inCity(p.slug)));
+  const topCities = strong.slice(0, 8);
   const featured = [...gyms].sort(byCompleteness).slice(0, 6);
   const states = listStates(cities.map((p) => p.state));
-  // Every city with a hand-written guide gets a homepage link, not just the eight largest.
+  // Every indexable city with a hand-written guide gets a homepage link, not just the eight largest.
   const topSlugs = new Set(topCities.map((p) => p.slug));
-  const moreGuides = guidedPlaces(cities, counts).filter((p) => !topSlugs.has(p.slug));
+  const moreGuides = guidedPlaces(cities, counts).filter((p) => !topSlugs.has(p.slug) && cityListingIndexable(cityPath(p), inCity(p.slug)));
   const stateLinks = stateNav(places, gyms);
   const guides = guideCards(gyms, places);
   const faqs = homeFaqs(gyms, places);
@@ -178,7 +178,10 @@ export default async function Home() {
         <h2 className="text-xl font-semibold mb-3">Browse by discipline</h2>
         <div className="flex flex-wrap gap-2">
           {LIVE_STYLES.map((s) =>
-            cities.filter((p) => distinctStyleListing(gyms.filter((g) => g.place_slug === p.slug), s)).slice(0, 4).map((p) => (
+            cities.filter((p) => {
+              const local = inCity(p.slug);
+              return distinctStyleListing(local, s) && cityListingIndexable(cityPath(p, s), local.filter((g) => g.styles.includes(s)));
+            }).slice(0, 4).map((p) => (
               <Link key={s + p.slug} href={cityPath(p, s)} className="text-sm text-muted hover:text-ink underline">
                 {STYLE_LABEL[s]} in {p.city}
               </Link>

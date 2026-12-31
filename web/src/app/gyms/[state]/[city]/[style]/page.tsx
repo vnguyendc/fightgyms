@@ -3,7 +3,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import CityPage from "@/components/CityPage";
 import { getAllGyms, getGymsByPlace, getPlace, getPlaces } from "@/lib/data";
 import { cityComparison, listingSummary, nearbyOrNearest, placeCounts } from "@/lib/geo";
-import { cityPath, listingIndexable, distinctStyleListing, isStateHub, pageMetadata } from "@/lib/site";
+import { cityListingIndexable, cityPath, distinctStyleListing, isStateHub, pageMetadata } from "@/lib/site";
 import { LIVE_STYLES, STYLE_LABEL, STYLE_SLUG, type Style } from "@/lib/types";
 
 export const revalidate = 3600;
@@ -39,7 +39,7 @@ export async function generateMetadata({ params }: PageProps<"/gyms/[state]/[cit
   const label = STYLE_LABEL[st];
   const description = [listingSummary(label, place, gyms), cityComparison(label, place, gyms)].filter(Boolean).join(" ");
   return pageMetadata(cityPath(place, st), `${label} Gyms in ${place.city}, ${place.state}`,
-    description, true, listingIndexable(gyms));
+    description, true, cityListingIndexable(cityPath(place, st), gyms));
 }
 
 export default async function Page({ params }: PageProps<"/gyms/[state]/[city]/[style]">) {
