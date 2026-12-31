@@ -39,6 +39,7 @@ test("city structured data cannot break out of a script; card UI does not republ
   assert.doesNotMatch(renderToStaticMarkup(<GymCard gym={gym} />), /★|reviews/);
   assert.match(html, /href="\/gym\/test-gym"/);
   assert.doesNotMatch(html, /href="\/gyms\/va\/arlington\/(muay-thai|kickboxing)"/, "a chip must not link a discipline page identical to this one");
+  assert.match(html, /href="\/guides\/kickboxing-gyms"[^>]*>Kickboxing gyms</);
   assert.match(html, /href="\/guides\/muay-thai-cost"[^>]*>Muay Thai &amp; kickboxing cost guide</);
   assert.match(html, /href="\/guides\/free-trial-gyms"[^>]*>Free &amp; intro trial gyms</);
   assert.match(html, /href="\/guides\/beginner-muay-thai-gyms"[^>]*>Beginner-friendly gyms</);
@@ -61,6 +62,7 @@ test("state hubs show listed facts, matching faqs, and editorial guide links", (
   assert.match(html, /Fight team/);
   assert.match(html, /Questions about gyms in Virginia/);
   assert.match(html, /2 Muay Thai and kickboxing gyms are listed across 2 cities in Virginia/);
+  assert.match(html, /href="\/guides\/kickboxing-gyms"/);
   assert.match(html, /href="\/guides\/muay-thai-cost"/);
   assert.match(html, /href="\/guides\/free-trial-gyms"/);
   assert.match(html, /href="\/guides\/beginner-muay-thai-gyms"/);

@@ -18,6 +18,7 @@ import * as costGuide from "../src/app/guides/muay-thai-cost/page";
 import * as trialGuide from "../src/app/guides/free-trial-gyms/page";
 import * as beginnerGuide from "../src/app/guides/beginner-muay-thai-gyms/page";
 import * as womensGuide from "../src/app/guides/womens-muay-thai-gyms/page";
+import * as kickboxingGuide from "../src/app/guides/kickboxing-gyms/page";
 import sitemap from "../src/app/sitemap";
 import robots from "../src/app/robots";
 
@@ -37,6 +38,7 @@ test("unconfigured directory pages have self canonicals, noindex, and explicit u
     assert.doesNotMatch(html, / cities across /);
     assert.doesNotMatch(html, /Siam Strike|Sample Arena|verified drop-in|Every number|Tapology|most active fighters/);
     if (path === "/") {
+      assert.match(html, /href="\/guides\/kickboxing-gyms"/);
       assert.match(html, /href="\/guides\/muay-thai-cost"/);
       assert.match(html, /href="\/guides\/free-trial-gyms"/);
       assert.match(html, /href="\/guides\/beginner-muay-thai-gyms"/);
@@ -80,12 +82,13 @@ test("claim stays noindex and says the feature is not available yet, independent
 });
 
 test("guides pages stay self-canonical and noindex without a backend", async () => {
-  for (const [route, path] of [[guides, "/guides"], [costGuide, "/guides/muay-thai-cost"], [trialGuide, "/guides/free-trial-gyms"], [beginnerGuide, "/guides/beginner-muay-thai-gyms"], [womensGuide, "/guides/womens-muay-thai-gyms"]] as const) {
+  for (const [route, path] of [[guides, "/guides"], [kickboxingGuide, "/guides/kickboxing-gyms"], [costGuide, "/guides/muay-thai-cost"], [trialGuide, "/guides/free-trial-gyms"], [beginnerGuide, "/guides/beginner-muay-thai-gyms"], [womensGuide, "/guides/womens-muay-thai-gyms"]] as const) {
     const metadata = await route.generateMetadata();
     assert.equal(metadata.alternates?.canonical, `https://findfightgyms.com${path}`);
     assert.deepEqual(metadata.robots, { index: false, follow: false });
   }
   const indexHtml = renderToStaticMarkup(await guides.default());
+  assert.match(indexHtml, /href="\/guides\/kickboxing-gyms"/);
   assert.match(indexHtml, /href="\/guides\/muay-thai-cost"/);
   assert.match(indexHtml, /href="\/guides\/free-trial-gyms"/);
   assert.match(indexHtml, /href="\/guides\/beginner-muay-thai-gyms"/);
@@ -103,6 +106,9 @@ test("guides pages stay self-canonical and noindex without a backend", async () 
   const womensHtml = renderToStaticMarkup(await womensGuide.default());
   assert.match(womensHtml, /Directory temporarily unavailable/);
   assert.doesNotMatch(womensHtml, /Siam Strike|NaN|Infinity/);
+  const kickboxingHtml = renderToStaticMarkup(await kickboxingGuide.default());
+  assert.match(kickboxingHtml, /Directory temporarily unavailable/);
+  assert.doesNotMatch(kickboxingHtml, /Siam Strike|NaN|Infinity/);
 });
 
 test("search page is noindex, escapes the query, and shows the unavailable state without a backend", async () => {
