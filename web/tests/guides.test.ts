@@ -19,6 +19,7 @@ test("guide registry lists every live editorial guide", () => {
     "/guides/free-trial-gyms",
     "/guides/beginner-muay-thai-gyms",
     "/guides/womens-muay-thai-gyms",
+    "/guides/delaware-county-pa-gyms",
   ]);
   for (const guide of GUIDES) {
     assert.ok(guide.title);
@@ -34,12 +35,13 @@ test("guide card counts reuse the same live helpers as the guide pages", () => {
   const bare = card({ slug: "bare", name: "Bare", place_slug: "arlington-va" });
   const sample = card({ slug: "sample-hidden", name: "Sample", is_sample: true, monthly_cents: 9900, trial_cents: 0, tags: ["beginner_friendly"] });
   const cards = guideCards([priced, bare, sample], [place]);
-  assert.equal(cards.length, 5);
+  assert.equal(cards.length, 6);
   assert.match(cards[0].countLabel ?? "", /1 listed gym lists kickboxing/);
   assert.match(cards[1].countLabel ?? "", /1 listed gym publishes a monthly, drop-in, or trial price/);
   assert.match(cards[2].countLabel ?? "", /1 listed gym publishes a free trial/);
   assert.match(cards[3].countLabel ?? "", /1 listed gym is tagged beginner friendly/);
   assert.match(cards[4].countLabel ?? "", /1 listed gym is tagged for women's classes/);
+  assert.match(cards[5].countLabel ?? "", /No listed gym currently matches a Delaware County, PA town/);
   for (const cardRow of cards) assert.doesNotMatch(cardRow.countLabel ?? "", /NaN|undefined|Infinity/);
 });
 

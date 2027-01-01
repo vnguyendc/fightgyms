@@ -19,6 +19,7 @@ import * as trialGuide from "../src/app/guides/free-trial-gyms/page";
 import * as beginnerGuide from "../src/app/guides/beginner-muay-thai-gyms/page";
 import * as womensGuide from "../src/app/guides/womens-muay-thai-gyms/page";
 import * as kickboxingGuide from "../src/app/guides/kickboxing-gyms/page";
+import * as delcoGuide from "../src/app/guides/delaware-county-pa-gyms/page";
 import sitemap from "../src/app/sitemap";
 import robots from "../src/app/robots";
 import { gym, place } from "./fixtures";
@@ -78,6 +79,7 @@ test("populated routes have precise self canonicals and truthful metadata; empty
   assert.ok(urls.includes("https://findfightgyms.com/guides/free-trial-gyms"));
   assert.ok(urls.includes("https://findfightgyms.com/guides/beginner-muay-thai-gyms"));
   assert.ok(urls.includes("https://findfightgyms.com/guides/womens-muay-thai-gyms"));
+  assert.ok(urls.includes("https://findfightgyms.com/guides/delaware-county-pa-gyms"));
   assert.ok(!urls.some(url => url.includes("/gyms/all")));
   assert.ok(!urls.some(url => /kickboxing$|\/events$|\/claim$|\/search$/.test(url)));
   assert.equal(robots().sitemap, "https://findfightgyms.com/sitemap.xml");
@@ -93,6 +95,7 @@ test("populated routes have precise self canonicals and truthful metadata; empty
   assert.match(html, /href="\/guides\/free-trial-gyms"/);
   assert.match(html, /href="\/guides\/beginner-muay-thai-gyms"/);
   assert.match(html, /href="\/guides\/womens-muay-thai-gyms"/);
+  assert.match(html, /href="\/guides\/delaware-county-pa-gyms"/);
   assert.match(html, /href="\/guides"/);
   assert.match(html, /Questions about the directory/);
   assert.doesNotMatch(html, /NaN|undefined|Infinity/);
@@ -160,6 +163,7 @@ test("profiles use escaped, rating-free JSON-LD and preserve usable city links w
   assert.match(html, /href="\/guides\/free-trial-gyms"/);
   assert.match(html, /href="\/guides\/beginner-muay-thai-gyms"/);
   assert.match(html, /href="\/guides\/womens-muay-thai-gyms"/);
+  assert.doesNotMatch(html, /href="\/guides\/delaware-county-pa-gyms"/);
   assert.match(html, /href="\/guides"/);
   assert.equal(schema.address?.addressCountry, "US");
   assert.deepEqual(schema.sport, ["Muay Thai"]);
@@ -432,7 +436,8 @@ test("guides index and the live pricing guide are indexable, self-canonical, and
   assert.match(indexHtml, /href="\/guides\/womens-muay-thai-gyms"/);
   const indexLd = [...indexHtml.matchAll(/type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
   assert.equal(indexLd[0]["@type"], "CollectionPage");
-  assert.equal(indexLd[0].mainEntity.numberOfItems, 5);
+  assert.equal(indexLd[0].mainEntity.numberOfItems, 6);
+  assert.match(indexHtml, /href="\/guides\/delaware-county-pa-gyms"/);
   assert.equal(indexLd[1]["@type"], "BreadcrumbList");
   const html = renderToStaticMarkup(await costGuide.default());
   assert.match(html, /Muay Thai &amp; Kickboxing Class Costs/);
@@ -536,6 +541,77 @@ test("guides index and the live pricing guide are indexable, self-canonical, and
   const kickboxingMeta = await kickboxingGuide.generateMetadata();
   assert.match(kickboxingMeta.description ?? "", /2 of 2 listed/);
   assert.equal(kickboxingMeta.alternates?.canonical, "https://findfightgyms.com/guides/kickboxing-gyms");
+});
+
+test("Delaware County guide lists matching PA gyms, nearby towns, JSON-LD, and cross-links", async (t) => {
+  const springfield = { ...place, id: "springfield-pa", slug: "springfield-pa", city: "Springfield", state: "PA", lat: 39.93, lng: -75.32 };
+  const folsom = { ...place, id: "folsom-pa", slug: "folsom-pa", city: "Folsom", state: "PA", lat: null, lng: null };
+  const philly = { ...place, id: "philadelphia-pa", slug: "philadelphia-pa", city: "Philadelphia", state: "PA", lat: 39.95, lng: -75.16 };
+  const delco = { ...gym, id: "delco", slug: "delco-mma-fitness-springfield-pa", name: "Delco MMA & Fitness", city: "Springfield", state: "PA", place_slug: springfield.slug, styles: ["muay_thai" as const, "kickboxing" as const, "mma" as const, "bjj" as const], tags: ["beginner_friendly" as const, "fighter_gym" as const], lat: 39.923330440805, lng: -75.315527570771, monthly_cents: null, trial_cents: null };
+  const quintella = { ...gym, id: "quintella", slug: "quintella-mma-folsom-pa", name: "Quintella MMA", city: "Folsom", state: "PA", place_slug: folsom.slug, styles: ["muay_thai" as const, "bjj" as const], tags: ["beginner_friendly" as const], lat: null, lng: null, monthly_cents: null, trial_cents: null };
+  const onyx = { ...gym, id: "onyx", slug: "onyx-combat-sports-newtown-square-pa", name: "Onyx Combat Sports", city: "Newtown Square", state: "PA", place_slug: "newtown-square-pa", styles: ["muay_thai" as const, "kickboxing" as const], tags: ["beginner_friendly" as const], lat: 39.977560575779, lng: -75.434176974241, monthly_cents: null, trial_cents: null };
+  const phillyGym = { ...gym, id: "philly", slug: "juniper-muay-thai-philadelphia-pa", name: "Juniper Muay Thai", city: "Philadelphia", state: "PA", place_slug: philly.slug, styles: ["muay_thai" as const], lat: 39.93, lng: -75.17 };
+  const newtown = { ...place, id: "newtown-square-pa", slug: "newtown-square-pa", city: "Newtown Square", state: "PA", lat: 39.98, lng: -75.41 };
+  const rows = [delco, quintella, onyx, phillyGym];
+  const places = [springfield, folsom, philly, newtown];
+  t.mock.method(globalThis, "fetch", async (input: string | URL | Request) => {
+    const url = new URL(input instanceof Request ? input.url : input);
+    if (url.pathname.endsWith("/gym_cards")) {
+      const slug = url.searchParams.get("slug");
+      if (slug?.startsWith("eq.")) return Response.json(rows.find((g) => g.slug === slug.slice(3)) ?? null);
+      const placeSlug = url.searchParams.get("place_slug")?.replace(/^eq\./, "");
+      return Response.json(placeSlug ? rows.filter((g) => g.place_slug === placeSlug) : rows);
+    }
+    if (url.pathname.endsWith("/places")) {
+      const slug = url.searchParams.get("slug");
+      if (slug?.startsWith("eq.")) return Response.json(places.find((p) => p.slug === slug.slice(3)) ?? null);
+      const inFilter = url.searchParams.get("slug");
+      if (inFilter?.startsWith("in.")) {
+        const wanted = inFilter.slice(4, -1).split(",");
+        return Response.json(places.filter((p) => wanted.includes(p.slug)));
+      }
+      return Response.json(places);
+    }
+    return fixtureResponse(input);
+  });
+
+  const metadata = await delcoGuide.generateMetadata();
+  assert.equal(metadata.alternates?.canonical, "https://findfightgyms.com/guides/delaware-county-pa-gyms");
+  assert.deepEqual(metadata.robots, { index: true, follow: true });
+  assert.match(metadata.title as string, /Delaware County, PA \(Delco\)/);
+  assert.match(metadata.description ?? "", /3 listed gyms in Delaware County/);
+
+  const html = renderToStaticMarkup(await delcoGuide.default());
+  assert.match(html, /Muay Thai, Kickboxing, BJJ &amp; MMA Gyms in Delaware County, PA \(Delco\)/);
+  assert.match(html, /href="\/gym\/delco-mma-fitness-springfield-pa"/);
+  assert.match(html, /href="\/gym\/quintella-mma-folsom-pa"/);
+  assert.match(html, /href="\/gym\/onyx-combat-sports-newtown-square-pa"/);
+  assert.doesNotMatch(html, /href="\/gym\/juniper-muay-thai-philadelphia-pa"/);
+  assert.doesNotMatch(html, /href="\/gyms\/pa\/springfield"/);
+  assert.doesNotMatch(html, /href="\/gyms\/pa\/folsom"/);
+  assert.match(html, /Springfield, PA/);
+  assert.match(html, /No gym is listed in Drexel Hill/);
+  assert.match(html, /No gym is listed in Clifton Heights/);
+  assert.match(html, /No gym is listed in Prospect Park/);
+  assert.match(html, /No gym is listed in Morton/);
+  assert.match(html, /href="\/gyms\/pa"/);
+  assert.match(html, /href="\/gyms\/pa\/philadelphia"/);
+  assert.doesNotMatch(html, /NaN|Infinity|undefined|aggregateRating|★/);
+  const blocks = [...html.matchAll(/type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+  assert.deepEqual(blocks.map((b: { "@type": string }) => b["@type"]), ["Article", "ItemList", "FAQPage", "BreadcrumbList"]);
+  assert.equal(blocks[1].numberOfItems, 3);
+  assert.ok(blocks[2].mainEntity.length >= 4);
+  assert.deepEqual(blocks[3].itemListElement.map((i: { name: string }) => i.name), ["Home", "Guides", "Delaware County gyms"]);
+
+  const paHtml = renderToStaticMarkup(await stateHub.default({ params: Promise.resolve({ state: "pa" }), searchParams: Promise.resolve({}) }));
+  assert.match(paHtml, /href="\/guides\/delaware-county-pa-gyms"/);
+  const phillyHtml = renderToStaticMarkup(await city.default({ params: Promise.resolve({ state: "pa", city: "philadelphia" }), searchParams: Promise.resolve({}) }));
+  assert.match(phillyHtml, /Nearby Delaware County/);
+  assert.match(phillyHtml, /href="\/guides\/delaware-county-pa-gyms"/);
+  const delcoGymHtml = renderToStaticMarkup(await profile.default({ params: Promise.resolve({ slug: delco.slug }), searchParams: Promise.resolve({}) }));
+  assert.match(delcoGymHtml, /href="\/guides\/delaware-county-pa-gyms"/);
+  const phillyGymHtml = renderToStaticMarkup(await profile.default({ params: Promise.resolve({ slug: phillyGym.slug }), searchParams: Promise.resolve({}) }));
+  assert.doesNotMatch(phillyGymHtml, /href="\/guides\/delaware-county-pa-gyms"/);
 });
 
 test("about and privacy pages are indexable, self-canonical, and state the method and the data handling plainly", async (t) => {

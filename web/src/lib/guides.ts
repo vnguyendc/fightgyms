@@ -1,5 +1,6 @@
 /** Live editorial guides. Homepage and /guides share this list so a new guide is linked from both. */
 import { beginnerGuide } from "./beginner-guide";
+import { delawareCountyGuide } from "./delaware-county-guide";
 import { stateName } from "./format";
 import { placeCounts } from "./geo";
 import { kickboxingGuide } from "./kickboxing-guide";
@@ -41,6 +42,11 @@ export const GUIDES: readonly GuideLink[] = [
     href: "/guides/womens-muay-thai-gyms",
     title: "Women's classes",
     blurb: "Listed gyms tagged for women's classes, grouped by state, with trial offers, prices, and links to each gym and city page.",
+  },
+  {
+    href: "/guides/delaware-county-pa-gyms",
+    title: "Delaware County, PA gyms",
+    blurb: "Listed Muay Thai, kickboxing, BJJ, and MMA gyms in Delaware County towns, grouped by town, with nearby notes for Drexel Hill, Clifton Heights, Prospect Park, and Morton.",
   },
 ];
 
@@ -131,6 +137,13 @@ function countLabel(href: GuideLink["href"], gyms: GymCard[], places: Place[]): 
     return tagged
       ? `${tagged} listed ${gymWord(tagged)} ${tagged === 1 ? "is" : "are"} tagged for women's classes.`
       : "No listed gym is currently tagged for women's classes.";
+  }
+  if (href === "/guides/delaware-county-pa-gyms") {
+    const listed = finiteCount(delawareCountyGuide(rows, places).gyms);
+    if (!publicLiveGyms(rows).length) return null;
+    return listed
+      ? `${listed} listed ${gymWord(listed)} in Delaware County, PA.`
+      : "No listed gym currently matches a Delaware County, PA town.";
   }
   return null;
 }

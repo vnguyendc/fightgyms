@@ -10,7 +10,7 @@ export async function generateMetadata() {
   return pageMetadata(
     "/guides",
     "Guides",
-    `Practical guides to Muay Thai and kickboxing gyms listed on ${SITE.name}, including kickboxing gyms, published class and membership prices, free or paid intro trials, beginner-friendly gyms, and women's classes.`,
+    `Practical guides to Muay Thai and kickboxing gyms listed on ${SITE.name}, including kickboxing gyms, Delaware County gyms, published class and membership prices, free or paid intro trials, beginner-friendly gyms, and women's classes.`,
     gyms.length > 0,
   );
 }
@@ -24,7 +24,7 @@ export default async function GuidesIndex() {
     "@type": "CollectionPage",
     name: `${SITE.name} guides`,
     url: `${SITE.url}/guides`,
-    description: `Practical guides to Muay Thai and kickboxing gyms listed on ${SITE.name}, including kickboxing gyms, published prices, trial classes, beginner-friendly gyms, and women's classes.`,
+    description: `Practical guides to Muay Thai and kickboxing gyms listed on ${SITE.name}, including kickboxing gyms, Delaware County gyms, published prices, trial classes, beginner-friendly gyms, and women's classes.`,
     mainEntity: {
       "@type": "ItemList",
       name: "Guides",
