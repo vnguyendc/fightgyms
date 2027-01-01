@@ -174,6 +174,15 @@ export default function CityPage({ place, gyms, style, nearby = [], cityGyms = g
       )}
 
       {nearby.length > 0 && <NearbyCities city={place.city} nearby={nearby} />}
+      {place.slug === "philadelphia-pa" && !style && (
+        <section className="mt-10 max-w-3xl">
+          <h2 className="text-xl font-semibold">Nearby Delaware County</h2>
+          <p className="mt-2 text-sm text-muted">
+            Delaware County sits southwest of Philadelphia. Compare listed Delco gyms, including towns whose one-gym pages are not indexable, on{" "}
+            <Link href="/guides/delaware-county-pa-gyms" className="text-ink underline hover:text-accent">the Delaware County gym guide</Link>.
+          </p>
+        </section>
+      )}
       <nav className="mt-10 flex flex-wrap gap-2 text-sm text-muted" aria-label="Guides">
         <Link href="/guides/kickboxing-gyms" className="rounded-full border border-line px-3 py-1 hover:border-accent hover:text-ink">Kickboxing gyms</Link>
         <Link href="/guides/muay-thai-cost" className="rounded-full border border-line px-3 py-1 hover:border-accent hover:text-ink">Muay Thai &amp; kickboxing cost guide</Link>

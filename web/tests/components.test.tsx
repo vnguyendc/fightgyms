@@ -67,7 +67,18 @@ test("state hubs show listed facts, matching faqs, and editorial guide links", (
   assert.match(html, /href="\/guides\/free-trial-gyms"/);
   assert.match(html, /href="\/guides\/beginner-muay-thai-gyms"/);
   assert.match(html, /href="\/guides\/womens-muay-thai-gyms"/);
+  assert.doesNotMatch(html, /href="\/guides\/delaware-county-pa-gyms"/);
   assert.match(html, /href="\/guides"/);
+  const springfield = { ...place, id: "springfield-pa", slug: "springfield-pa", city: "Springfield", state: "PA" };
+  const philly = { ...place, id: "philadelphia-pa", slug: "philadelphia-pa", city: "Philadelphia", state: "PA" };
+  const paHtml = renderToStaticMarkup(<StatePage state="PA" places={[springfield, philly]} gyms={[
+    { ...priced, city: "Springfield", state: "PA", place_slug: springfield.slug },
+    { ...alexGym, city: "Philadelphia", state: "PA", place_slug: philly.slug },
+  ]} />);
+  assert.match(paHtml, /href="\/guides\/delaware-county-pa-gyms"/);
+  const phillyHtml = renderToStaticMarkup(<CityPage place={philly} gyms={[{ ...alexGym, city: "Philadelphia", state: "PA", place_slug: philly.slug }]} />);
+  assert.match(phillyHtml, /Nearby Delaware County/);
+  assert.match(phillyHtml, /href="\/guides\/delaware-county-pa-gyms"/);
   const bare = { ...gym, trial_cents: null, drop_in_cents: null, monthly_cents: null, tags: [] as typeof gym.tags };
   const thin = renderToStaticMarkup(<StatePage state="VA" places={[place, alexandria]} gyms={[bare, { ...bare, id: "a2", slug: "a2", place_slug: "alexandria-va" }]} />);
   const thinBlocks = [...thin.matchAll(/type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));

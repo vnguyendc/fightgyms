@@ -16,6 +16,10 @@ const EDITORIAL_GUIDES = [
   { href: "/guides", label: "All guides" },
 ] as const;
 
+const PA_GUIDES = [
+  { href: "/guides/delaware-county-pa-gyms", label: "Delaware County gyms" },
+] as const;
+
 export default function StatePage({ state, places, gyms }: { state: string; places: Place[]; gyms: GymCardT[] }) {
   const name = stateName(state);
   const path = statePath(state);
@@ -130,6 +134,11 @@ export default function StatePage({ state, places, gyms }: { state: string; plac
         <p className="mt-1 text-sm text-muted">Published prices and trial classes from listed gyms.</p>
         <div className="mt-4 flex flex-wrap gap-2">
           {EDITORIAL_GUIDES.map((guide) => (
+            <Link key={guide.href} href={guide.href} className="rounded-full border border-line px-4 py-2 text-sm hover:border-accent">
+              {guide.label}
+            </Link>
+          ))}
+          {state === "PA" && PA_GUIDES.map((guide) => (
             <Link key={guide.href} href={guide.href} className="rounded-full border border-line px-4 py-2 text-sm hover:border-accent">
               {guide.label}
             </Link>
