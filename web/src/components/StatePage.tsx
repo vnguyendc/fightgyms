@@ -9,6 +9,7 @@ import type { GymCard as GymCardT, Place } from "@/lib/types";
 
 const EDITORIAL_GUIDES = [
   { href: "/guides/kickboxing-gyms", label: "Kickboxing gyms" },
+  { href: "/guides/mma-gyms", label: "MMA gyms" },
   { href: "/guides/muay-thai-cost", label: "Muay Thai & kickboxing cost guide" },
   { href: "/guides/free-trial-gyms", label: "Free & intro trial gyms" },
   { href: "/guides/beginner-muay-thai-gyms", label: "Beginner-friendly gyms" },

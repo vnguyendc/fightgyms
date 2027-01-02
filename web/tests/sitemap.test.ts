@@ -11,6 +11,7 @@ test("sitemap publishes only populated public city paths and discipline paths th
   assert.deepEqual(urls, [
     "https://findfightgyms.com", "https://findfightgyms.com/gyms",
     "https://findfightgyms.com/guides", "https://findfightgyms.com/guides/kickboxing-gyms",
+    "https://findfightgyms.com/guides/mma-gyms",
     "https://findfightgyms.com/guides/muay-thai-cost",
     "https://findfightgyms.com/guides/free-trial-gyms",
     "https://findfightgyms.com/guides/beginner-muay-thai-gyms",
@@ -24,7 +25,7 @@ test("sitemap publishes only populated public city paths and discipline paths th
   assert.deepEqual(site.directorySitemap(places, [], true, false), []);
   assert.ok(site.directorySitemap(places, gyms, true, true).some(e => e.url.endsWith("/events")));
   assert.deepEqual(site.directorySitemap([], [], true, true).map(e => e.url), ["https://findfightgyms.com/events"]);
-  assert.deepEqual(site.directorySitemap([], [gym], true, false).map(e => e.url), ["https://findfightgyms.com", "https://findfightgyms.com/guides", "https://findfightgyms.com/guides/kickboxing-gyms", "https://findfightgyms.com/guides/muay-thai-cost", "https://findfightgyms.com/guides/free-trial-gyms", "https://findfightgyms.com/guides/beginner-muay-thai-gyms", "https://findfightgyms.com/guides/womens-muay-thai-gyms", "https://findfightgyms.com/guides/delaware-county-pa-gyms", "https://findfightgyms.com/gym/test-gym", "https://findfightgyms.com/for-gyms", "https://findfightgyms.com/for-gyms/badge"]);
+  assert.deepEqual(site.directorySitemap([], [gym], true, false).map(e => e.url), ["https://findfightgyms.com", "https://findfightgyms.com/guides", "https://findfightgyms.com/guides/kickboxing-gyms", "https://findfightgyms.com/guides/mma-gyms", "https://findfightgyms.com/guides/muay-thai-cost", "https://findfightgyms.com/guides/free-trial-gyms", "https://findfightgyms.com/guides/beginner-muay-thai-gyms", "https://findfightgyms.com/guides/womens-muay-thai-gyms", "https://findfightgyms.com/guides/delaware-county-pa-gyms", "https://findfightgyms.com/gym/test-gym", "https://findfightgyms.com/for-gyms", "https://findfightgyms.com/for-gyms/badge"]);
   assert.deepEqual(site.directorySitemap(places, [{ ...gym, slug: "sample-misflagged" }], true, false), []);
   assert.ok(!urls.some(url => url.includes("/gyms/all")));
   const many = Array.from({ length: 31 }, (_, i) => ({ ...gym, slug: `gym-${i}` }));
@@ -48,6 +49,7 @@ test("sitemap includes indexable multi-city state hubs and omits single-city /gy
   assert.ok(!urls.includes("https://findfightgyms.com/gyms/dc"));
   assert.ok(urls.includes("https://findfightgyms.com/gyms/dc/washington"));
   assert.ok(urls.includes("https://findfightgyms.com/guides/kickboxing-gyms"));
+  assert.ok(urls.includes("https://findfightgyms.com/guides/mma-gyms"));
   assert.ok(urls.includes("https://findfightgyms.com/guides/free-trial-gyms"));
   assert.ok(urls.includes("https://findfightgyms.com/guides/beginner-muay-thai-gyms"));
   assert.ok(urls.includes("https://findfightgyms.com/guides/womens-muay-thai-gyms"));

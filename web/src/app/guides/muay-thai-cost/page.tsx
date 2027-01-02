@@ -268,6 +268,9 @@ export default async function MuayThaiCostGuide() {
           {" "}
           For gyms whose listing includes Kickboxing,{" "}
           <Link href="/guides/kickboxing-gyms" className="text-ink underline hover:text-accent">browse kickboxing gyms by state and city</Link>.
+          {" "}
+          For gyms whose listing includes MMA,{" "}
+          <Link href="/guides/mma-gyms" className="text-ink underline hover:text-accent">browse MMA gyms by state and city</Link>.
         </p>
       </section>
 

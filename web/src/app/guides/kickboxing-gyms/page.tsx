@@ -254,6 +254,8 @@ export default async function KickboxingGymsGuide() {
         <h2 className="text-xl font-semibold">Related guides</h2>
         <p className="mt-3 text-muted">
           After you pick a gym, compare published trial offers and membership prices.{" "}
+          <Link href="/guides/mma-gyms" className="text-ink underline hover:text-accent">MMA gyms</Link>
+          {" · "}
           <Link href="/guides/free-trial-gyms" className="text-ink underline hover:text-accent">Free trial classes</Link>
           {" · "}
           <Link href="/guides/muay-thai-cost" className="text-ink underline hover:text-accent">Muay Thai and kickboxing prices</Link>

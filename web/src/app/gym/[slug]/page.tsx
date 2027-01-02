@@ -11,6 +11,7 @@ import { checkoutConfig } from "@/lib/featured";
 import { featuredToday, isFeatured, nearbyGymsForPage } from "@/lib/geo";
 import { gymJsonLd, PRICE_LABEL } from "@/lib/gym-jsonld";
 import { isDelawareCountyGym } from "@/lib/delaware-county-guide";
+import { isMma } from "@/lib/mma-guide";
 import { gymStatePriceLines } from "@/lib/pricing-stats";
 import { featuredPriceLabel } from "@/lib/stripe";
 import { SITE, breadcrumbJsonLd, cityPath, distinctStyleListing, gymBreadcrumbTrail, isStateHub, jsonLd as serializeJsonLd, gymIndexable, pageMetadata, runtimePolicy, safeExternalUrl, statePath } from "@/lib/site";
@@ -327,6 +328,9 @@ export default async function GymPage({ params }: PageProps<"/gym/[slug]">) {
           <div className="rounded-xl border border-line p-4 text-sm">
             <div className="font-medium">Guides</div>
             <Link href="/guides/kickboxing-gyms" className="mt-2 block underline">Kickboxing gyms</Link>
+            {isMma(g) && (
+              <Link href="/guides/mma-gyms" className="mt-2 block underline">MMA gyms</Link>
+            )}
             {isDelawareCountyGym(g, places) && (
               <Link href="/guides/delaware-county-pa-gyms" className="mt-2 block underline">Delaware County gyms</Link>
             )}
