@@ -233,6 +233,8 @@ export default async function WomensMuayThaiGymsGuide() {
           {" · "}
           <Link href="/guides/kickboxing-gyms" className="text-ink underline hover:text-accent">Kickboxing gyms</Link>
           {" · "}
+          <Link href="/guides/mma-gyms" className="text-ink underline hover:text-accent">MMA gyms</Link>
+          {" · "}
           <Link href="/guides" className="text-ink underline hover:text-accent">All guides</Link>
           {" · "}
           <Link href="/for-gyms" className="text-ink underline hover:text-accent">For gyms</Link>

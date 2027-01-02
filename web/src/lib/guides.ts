@@ -4,6 +4,7 @@ import { delawareCountyGuide } from "./delaware-county-guide";
 import { stateName } from "./format";
 import { placeCounts } from "./geo";
 import { kickboxingGuide } from "./kickboxing-guide";
+import { mmaGuide } from "./mma-guide";
 import { pricingGuide, publicLiveGyms, publishedPrice } from "./pricing-stats";
 import { SITE } from "./site";
 import { stateNav } from "./states";
@@ -22,6 +23,11 @@ export const GUIDES: readonly GuideLink[] = [
     href: "/guides/kickboxing-gyms",
     title: "Kickboxing gyms",
     blurb: "Listed gyms whose styles include Kickboxing, grouped by state and city, with trial offers, prices, and links to each gym and city page. Muay Thai-only listings are left off.",
+  },
+  {
+    href: "/guides/mma-gyms",
+    title: "MMA gyms",
+    blurb: "Listed gyms whose styles include MMA, grouped by state and city, with published monthly prices, trial offers, and links to each gym. City pages are linked only when they are indexable.",
   },
   {
     href: "/guides/muay-thai-cost",
@@ -105,6 +111,14 @@ function countLabel(href: GuideLink["href"], gyms: GymCard[], places: Place[]): 
     return listed
       ? `${listed} listed ${gymWord(listed)} ${listed === 1 ? "lists" : "list"} kickboxing.`
       : "No listed gym currently lists kickboxing.";
+  }
+  if (href === "/guides/mma-gyms") {
+    const guide = mmaGuide(rows, places);
+    if (!finiteCount(guide.gyms)) return null;
+    const listed = finiteCount(guide.mmaCount);
+    return listed
+      ? `${listed} listed ${gymWord(listed)} ${listed === 1 ? "lists" : "list"} MMA.`
+      : "No listed gym currently lists MMA.";
   }
   if (href === "/guides/muay-thai-cost") {
     const analyzed = finiteCount(pricingGuide(rows, places).overall.gyms);

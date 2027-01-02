@@ -14,6 +14,7 @@ export async function generateMetadata() {
 
 const EDITORIAL_GUIDES = [
   { href: "/guides/kickboxing-gyms", label: "Kickboxing gyms" },
+  { href: "/guides/mma-gyms", label: "MMA gyms" },
   { href: "/guides/muay-thai-cost", label: "Muay Thai & kickboxing cost guide" },
   { href: "/guides/free-trial-gyms", label: "Free & intro trial gyms" },
   { href: "/guides/beginner-muay-thai-gyms", label: "Beginner-friendly gyms" },
@@ -109,7 +110,7 @@ export default async function GymsIndex() {
       </div>
       <section className="mt-10 max-w-3xl" aria-labelledby="gyms-editorial-guides">
         <h2 id="gyms-editorial-guides" className="text-xl font-semibold">Guides</h2>
-        <p className="mt-1 text-sm text-muted">Kickboxing gyms, published prices, trial classes, beginner-friendly gyms, and women&apos;s classes from listed gyms.</p>
+        <p className="mt-1 text-sm text-muted">Kickboxing gyms, MMA gyms, published prices, trial classes, beginner-friendly gyms, and women&apos;s classes from listed gyms.</p>
         <div className="mt-4 flex flex-wrap gap-2">
           {EDITORIAL_GUIDES.map((guide) => (
             <Link key={guide.href} href={guide.href} className="rounded-full border border-line px-4 py-2 text-sm hover:border-accent">

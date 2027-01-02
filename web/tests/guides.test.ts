@@ -15,6 +15,7 @@ function loc(over: Partial<Place> & Pick<Place, "slug" | "city" | "state">): Pla
 test("guide registry lists every live editorial guide", () => {
   assert.deepEqual(GUIDES.map((g) => g.href), [
     "/guides/kickboxing-gyms",
+    "/guides/mma-gyms",
     "/guides/muay-thai-cost",
     "/guides/free-trial-gyms",
     "/guides/beginner-muay-thai-gyms",
@@ -35,13 +36,14 @@ test("guide card counts reuse the same live helpers as the guide pages", () => {
   const bare = card({ slug: "bare", name: "Bare", place_slug: "arlington-va" });
   const sample = card({ slug: "sample-hidden", name: "Sample", is_sample: true, monthly_cents: 9900, trial_cents: 0, tags: ["beginner_friendly"] });
   const cards = guideCards([priced, bare, sample], [place]);
-  assert.equal(cards.length, 6);
+  assert.equal(cards.length, 7);
   assert.match(cards[0].countLabel ?? "", /1 listed gym lists kickboxing/);
-  assert.match(cards[1].countLabel ?? "", /1 listed gym publishes a monthly, drop-in, or trial price/);
-  assert.match(cards[2].countLabel ?? "", /1 listed gym publishes a free trial/);
-  assert.match(cards[3].countLabel ?? "", /1 listed gym is tagged beginner friendly/);
-  assert.match(cards[4].countLabel ?? "", /1 listed gym is tagged for women's classes/);
-  assert.match(cards[5].countLabel ?? "", /No listed gym currently matches a Delaware County, PA town/);
+  assert.match(cards[1].countLabel ?? "", /No listed gym currently lists MMA/);
+  assert.match(cards[2].countLabel ?? "", /1 listed gym publishes a monthly, drop-in, or trial price/);
+  assert.match(cards[3].countLabel ?? "", /1 listed gym publishes a free trial/);
+  assert.match(cards[4].countLabel ?? "", /1 listed gym is tagged beginner friendly/);
+  assert.match(cards[5].countLabel ?? "", /1 listed gym is tagged for women's classes/);
+  assert.match(cards[6].countLabel ?? "", /No listed gym currently matches a Delaware County, PA town/);
   for (const cardRow of cards) assert.doesNotMatch(cardRow.countLabel ?? "", /NaN|undefined|Infinity/);
 });
 
@@ -57,7 +59,8 @@ test("empty input omits counts and never emit NaN; demo samples still count the 
   }
   const demo = guideCards([card({ slug: "sample-x", name: "Sample", is_sample: true, monthly_cents: 12000, styles: ["kickboxing"] })], [place]);
   assert.match(demo[0].countLabel ?? "", /1 listed gym lists kickboxing/);
-  assert.match(demo[1].countLabel ?? "", /1 listed gym publishes a monthly, drop-in, or trial price/);
+  assert.match(demo[1].countLabel ?? "", /No listed gym currently lists MMA/);
+  assert.match(demo[2].countLabel ?? "", /1 listed gym publishes a monthly, drop-in, or trial price/);
   assert.match(homeFaqs([card({ slug: "sample-x", name: "Sample", is_sample: true })], [place])[0].answer, /1 gym is listed/);
 });
 
